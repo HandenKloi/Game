@@ -2,7 +2,7 @@
   "name": "Aethernfall",
   "short_name": "Aethernfall",
   "id": "./",
-  "start_url": "./?v=4000",
+  "start_url": "./?v=4001",
   "scope": "./",
   "display": "standalone",
   "display_override": [

@@ -19,8 +19,8 @@ cp assets/icon-192.png assets/icon-512.png "$OUT/assets/"
 for t in grass dirt stone water; do cp "assets/textures/$t.png" "$OUT/assets/textures/"; done
 
 # Stamp the build id everywhere the dev version tag 4000 is used (query strings + SW cache name).
-sed -i "s/v=4000/v=$BUILD/g" "$OUT/index.html" "$OUT/manifest.json" "$OUT/sw.js" "$OUT/game.js"
-sed -i "s/aethernfall-v4000/aethernfall-$BUILD/" "$OUT/sw.js"
+sed -i "s/v=4001/v=$BUILD/g" "$OUT/index.html" "$OUT/manifest.json" "$OUT/sw.js" "$OUT/game.js"
+sed -i "s/aethernfall-v4001/aethernfall-$BUILD/" "$OUT/sw.js"
 touch "$OUT/.nojekyll"
 
 echo "build $BUILD"
