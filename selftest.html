@@ -1,22 +1,18 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Aethernfall v3.2 REALFIX</title>
-<body style="font-family:system-ui;background:#0e1513;color:#eee;padding:20px"><h2>Aethernfall v3.2 REALFIX</h2><pre id=o>Checking…</pre>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aethernfall selftest</title>
+<body style="font:14px system-ui;background:#0b1210;color:#eee;padding:20px"><h2>Aethernfall 4.0 selftest</h2><pre id=o>Checking…</pre>
 <script>
-Promise.all([fetch('./game.js?v=3200',{cache:'no-store'}),fetch('./sw.js?v=3200',{cache:'no-store'})]).then(async rs=>{
- const j=await rs[0].text(),sw=await rs[1].text();
+Promise.all(['game.js?v=4000','sw.js','index.html','style.css?v=4000'].map(u=>fetch(u,{cache:'no-store'}).then(r=>r.text()))).then(([j,sw,h,c])=>{
  const t=[
- ['lastFrame declaration',/\blastFrame\s*=\s*0\b/.test(j)],
- ['joy declared before touch registration',j.indexOf("const joyEl=")<j.indexOf("joyEl.addEventListener('touchstart'")],
- ['pointer joystick',j.includes("joyEl.addEventListener('pointerdown'")],
- ['no touch joystick fallback',!j.includes("joyEl.addEventListener('touchstart'")],
- ['mouse guard is scoped',j.includes("e.pointerType==='mouse'")],
- ['dodge state',j.includes('dodgeUntil:0')&&j.includes('Number.isFinite(player.dodgeUntil)')],
- ['mob movement',j.includes('updateEnemyPatrol(dt)')],
- ['real FPS monitor',j.includes('updatePerformanceMonitor(nowTime,renderMs,frameTimeMs)')],
- ['FPS limiter',j.includes('const interval=1000/fpsTarget')],
- ['no dynamic resolution',!j.includes('dprCap')&&!j.includes('adaptiveScale,')],
- ['service worker',sw.includes('aethernfall-v32')],
- ['three zones',j.includes('mistwood')&&j.includes('stonevale')&&j.includes('ashfield')]
- ];
- o.textContent=t.map(x=>(x[1]?'PASS ':'FAIL ')+x[0]).join('\n')
-}).catch(e=>o.textContent='FAIL '+e)
+  ['game.js parses',(()=>{try{new Function(j);return true}catch{return false}})()],
+  ['version 4.0.0',j.includes("VERSION='4.0.0'")],
+  ['three zones',['mistwood','stonevale','ashfield'].every(z=>j.includes(z+':{'))],
+  ['three bosses',['alpha:','guardian:','ember:'].every(k=>j.includes(k))],
+  ['chunked ground cache',j.includes('function chunk(')],
+  ['light map',j.includes('function renderLights(')],
+  ['auto quality',j.includes("autoTier=TIERS[")],
+  ['save v40 + v34 migration',j.includes('aethernfall_save_v40')&&j.includes('aethernfall_save_v34')],
+  ['service worker v4000',sw.includes('aethernfall-v4000')],
+  ['HUD elements',['hud','pad','minimap','sheet','dialog'].every(id=>h.includes(`id="${id}"`))],
+  ['safe areas',c.includes('safe-area-inset-bottom')]
+ ];o.textContent=t.map(x=>(x[1]?'PASS ':'FAIL ')+x[0]).join('\n')}).catch(e=>o.textContent='FAIL '+e)
 </script>

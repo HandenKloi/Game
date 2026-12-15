@@ -1,44 +1,44 @@
 {
   "game.js": {
-    "mtime": 1797333054.829436,
-    "seen": 1797333219.3927455,
-    "ast_hash": "38c0d545b5f7e974558a92d69780acd7",
+    "mtime": 1797335042.3780112,
+    "seen": 1797335477.758258,
+    "ast_hash": "332d29aaef3297d650bafc2bf458ee7d",
     "semantic_hash": ""
   },
   "manifest.json": {
-    "mtime": 1797333054.829436,
-    "seen": 1797333219.3927512,
-    "ast_hash": "2f83c287a68759ab87e5dd369e27a0b9",
+    "mtime": 1797334985.9293087,
+    "seen": 1797335477.7582636,
+    "ast_hash": "1522a251d864828dd200d0c439a3fcce",
     "semantic_hash": ""
   },
   "style.css": {
-    "mtime": 1797333054.829436,
-    "seen": 1797333219.3927536,
-    "ast_hash": "73fc335165dc5535f1f156090a69fd20",
+    "mtime": 1797335042.3783677,
+    "seen": 1797335477.7582662,
+    "ast_hash": "145b0c1caeb9ca4c09df756b5fe80e46",
     "semantic_hash": ""
   },
   "sw.js": {
-    "mtime": 1797333054.829436,
-    "seen": 1797333219.392755,
-    "ast_hash": "0aa9254e60df211e1c7a3eaf2a94dfcc",
+    "mtime": 1797334976.327586,
+    "seen": 1797335477.7582674,
+    "ast_hash": "c9c5b98b8fa1ea08205f08dd820bc0f7",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797333054.8286738,
-    "seen": 1797333219.3927562,
-    "ast_hash": "02504a0a7ec2f2f422428e137bf55bc4",
+    "mtime": 1797335476.7071657,
+    "seen": 1797335477.7582695,
+    "ast_hash": "a84b463d98667bd49613043ee50779ae",
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1797333054.829436,
-    "seen": 1797333219.3927577,
-    "ast_hash": "2154edb396377dc4e2b43d3619d3ff3b",
+    "mtime": 1797334003.2395513,
+    "seen": 1797335477.7582705,
+    "ast_hash": "9d1f7a04a2d7beb34b968c4ea1346647",
     "semantic_hash": ""
   },
   "selftest.html": {
-    "mtime": 1797333054.829436,
-    "seen": 1797333219.392759,
-    "ast_hash": "c48e06e2d6e65e736f5b8e5dd2f84b62",
+    "mtime": 1797335476.7089038,
+    "seen": 1797335477.7582715,
+    "ast_hash": "3ae235753ee9a5bafe74666cd7252a60",
     "semantic_hash": ""
   },
   "assets/icon-192.png": {

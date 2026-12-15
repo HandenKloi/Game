@@ -1,53 +1,33 @@
-const CACHE_NAME='aethernfall-v3400';
-const CORE=['./','./index.html','./style.css?v=3400','./game.js?v=3400','./manifest.json'];
+const CACHE_NAME='aethernfall-v4000';
+const CORE=['./','./index.html','./style.css?v=4000','./game.js?v=4000','./manifest.json?v=4000',
+ './assets/textures/grass.png','./assets/textures/dirt.png','./assets/textures/stone.png','./assets/textures/water.png',
+ './assets/icon-192.png','./assets/icon-512.png'];
 
 self.addEventListener('install',event=>{
- event.waitUntil(
-  caches.open(CACHE_NAME)
-   .then(cache=>cache.addAll(CORE).catch(()=>{}))
-   .then(()=>self.skipWaiting())
- );
+ event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{
- event.waitUntil(
-  caches.keys()
-   .then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k))))
-   .then(()=>self.clients.claim())
- );
+ event.waitUntil(caches.keys()
+  .then(keys=>Promise.all(keys.filter(k=>k!==CACHE_NAME).map(k=>caches.delete(k))))
+  .then(()=>self.clients.claim()));
 });
 
+// App shell: network first, cache fallback. Images: cache first.
 self.addEventListener('fetch',event=>{
  const req=event.request;
  if(req.method!=='GET')return;
-
  const url=new URL(req.url);
- const isApp=url.pathname.endsWith('/')||
-  /\/(index\.html|game\.js|style\.css|manifest\.json)$/.test(url.pathname);
-
- if(isApp){
-  event.respondWith(
-   fetch(req,{cache:'no-store'}).then(res=>{
-    if(!res.ok)throw new Error(`HTTP ${res.status}`);
-    const copy=res.clone();
-    caches.open(CACHE_NAME).then(c=>c.put(req,copy));
-    return res;
-   }).catch(()=>caches.match(req).then(r=>r||caches.match('./index.html')))
-  );
+ if(url.origin!==location.origin)return;
+ if(/\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname)){
+  event.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(res=>{
+   if(res.ok){const copy=res.clone();caches.open(CACHE_NAME).then(c=>c.put(req,copy))}
+   return res;
+  })));
   return;
  }
-
- if(/\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname)){
-  event.respondWith(
-   caches.match(req).then(hit=>{
-    if(hit)return hit;
-    return fetch(req).then(res=>{
-     if(!res.ok)throw new Error(`HTTP ${res.status}`);
-     const copy=res.clone();
-     caches.open(CACHE_NAME).then(c=>c.put(req,copy));
-     return res;
-    }).catch(()=>caches.match(req));
-   })
-  );
- }
+ event.respondWith(fetch(req,{cache:'no-store'}).then(res=>{
+  if(res.ok){const copy=res.clone();caches.open(CACHE_NAME).then(c=>c.put(req,copy))}
+  return res;
+ }).catch(()=>caches.match(req).then(r=>r||caches.match('./index.html'))));
 });
