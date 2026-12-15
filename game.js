@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.3.1';
+const VERSION='4.3.2';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -352,9 +352,13 @@ function ambTick(){
 // zone track, or the boss track while a boss fight is on screen (held 4 s so a step out of range doesn't flip it)
 function musicTick(dt){const m=A.m;let want=null;
  if(settings.music&&!document.hidden){if(uic.boss)m.hold=4;else m.hold=Math.max(0,m.hold-dt);want=m.hold>0&&boss&&!boss.dead?'boss':zoneId}
- if(want===m.cur)return;m.cur=want;const t=A.c.currentTime,o=m.i;
- m.g[o].gain.setTargetAtTime(0,t,.6);const old=m.el[o];setTimeout(()=>{if(m.el[m.i]!==old||!m.cur)old.pause()},2600);
- if(!want)return;m.i=o^1;const el=m.el[m.i],g=m.g[m.i];el.src=AU+`music/${want}.mp3`;el.currentTime=0;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(1,t,.6);el.play().catch(()=>{m.blocked=m.i})}
+ if(want!==m.cur){m.cur=want;musicStart(want,.6);return}
+ // iOS restarts <audio loop> with a ~0.6 s hole (heard on a phone recording): 1.5 s before the end the
+ // track crossfades into a fresh copy of itself on the other element; loop stays on only as a fallback
+ const el=m.el[m.i];if(want&&!el.paused&&(m.seamTest||el.duration>8&&el.currentTime>el.duration-1.5))musicStart(want,.35)}
+function musicStart(want,tau){const m=A.m,t=A.c.currentTime,o=m.i,old=m.el[o];m.seamTest=0;
+ m.g[o].gain.cancelScheduledValues(t);m.g[o].gain.setTargetAtTime(0,t,tau);old.loop=false;setTimeout(()=>{if(m.el[m.i]!==old||!m.cur)old.pause()},2600);
+ if(!want)return;m.i=o^1;const el=m.el[m.i],g=m.g[m.i];el.loop=true;el.src=AU+`music/${want}.mp3`;el.currentTime=0;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(1,t,tau);el.play().catch(()=>{m.blocked=m.i})}
 function silentWav(){const n=441,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,str)=>{for(let i=0;i<str.length;i++)b.setUint8(o+i,str.charCodeAt(i))};
  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
@@ -1034,7 +1038,8 @@ const G={
  inPond,roadDist,
 };
 globalThis.AE=G;
-globalThis.__AE={get mods(){return MODS},get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4008').catch(()=>{})}catch{}
+globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
+get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4009').catch(()=>{})}catch{}
 boot();
 })();

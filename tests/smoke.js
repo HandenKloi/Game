@@ -141,6 +141,8 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(a.music==='mistwood'&&a.src.some(s=>/^mistwood\.mp3:[1-9]/.test(s))&&a.amb.includes('fire'),`audio: forest music playing, campfire crackle on ${JSON.stringify(a)}`);
  await p.evaluate(()=>__AE.go('stonevale'));await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
  check(a.music==='stonevale'&&a.src.some(s=>/^stonevale\.mp3:[0-9]/.test(s))&&a.src.some(s=>/:paused$/.test(s)),`audio: zone change crossfades to the valley track, old one stops ${JSON.stringify(a.src)}`);
+ await p.evaluate(()=>__AE.musicSeam());await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
+ check(a.music==='stonevale'&&/^stonevale\.mp3:[0-9.]+$/.test(a.src[1])&&/^stonevale\.mp3:paused$/.test(a.src[0]),`audio: track end crossfades into a fresh copy, no loop gap ${JSON.stringify(a.src)}`);
  await p.evaluate(()=>AE.openSheet('set'));await p.click('button[data-s="music"][data-v="0"]');await p.evaluate(()=>AE.closeSheet());await p.waitForTimeout(3000);
  a=await p.evaluate(()=>__AE.audio);const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('aef_settings_v4')));
  check(a.music===null&&a.src.every(s=>/:paused$/.test(s))&&st.music===0&&st.sfx===2&&!('sound' in st),`audio: music off stops it and is saved ${JSON.stringify(st)}`);
