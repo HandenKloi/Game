@@ -134,7 +134,8 @@ function startFish(sh){const P=G.P;if(cap||T||P.dead||!sh||!sh.p)return;const p=
  const bait=!!(G.ITEM.bait&&G.take('bait',1));
  F={st:'cast',t:0,p,lava,ex:sh.x,ey:sh.y,tx,ty,bx:P.x,by:P.y,bz:40,b0x:0,b0y:0,b0z:0,bait,hp:P.hp,wait:2+rnd()*4,nib:[],ni:0,tw:0,ra:-1,bend:0,kind:null,R:null,w:0,rec:false,first:false,early:0};
  genNibs();P.dir=Math.atan2(ty-P.y,tx-P.x);S.casts++;grab('fish');snd.cast();if(bait)G.addText(P.x,P.y-70,'Наживка','#d9c08a',12)}
-function endFish(msg,col){if(msg)G.addText(G.P.x,G.P.y-70,msg,col||'#d8d2c0',13);F=null;release()}
+let lastEnd='';
+function endFish(msg,col){lastEnd=(msg||'')+'@'+(F&&F.st);if(msg)G.addText(G.P.x,G.P.y-70,msg,col||'#d8d2c0',13);F=null;release()}
 function rodTip(){const P=G.P,f=P.face,hx=P.x+7*f,hy=P.y*ISO-27;return[hx+Math.cos(F.ra)*46*f,hy+Math.sin(F.ra)*46]}
 function fishInput(k){
  if(k==='dodge'||k==='cancel'){if(F.st==='card'){endFish();return}if(F.st!=='cast')ring(F.bx,F.by,10,.5,F.lava?'#ffb060':null);endFish('Удочка смотана');return}
@@ -514,10 +515,10 @@ const M={id:'fun',
 };
 const DASH=[16,12];
 /* debug helpers for automated tests */
-M.dbg={get state(){return{F,T,Dg,D,S,cap,stone,gam,diceOpen}},
+M.dbg={get state(){return{F,T,Dg,D,S,cap,stone,gam,diceOpen,lastEnd}},
  bite(){if(F&&F.st==='wait')F.wait=F.t+.001},
  forceKind(k){if(F)F.forceKind=k},
- reelWin(){if(F&&F.R)F.R.prog=.999},
+ reelWin(){if(F&&F.R)F.R.prog=1.01},
  trialDur(s){trialDur=s>0?s:60},
  shore(i=0){const p=G.Z.ponds[i];return p?{x:p.x,y:p.y+p.ry+18,p}:null},
  useMap,openDice,setGold(n){G.P.gold=n}};
