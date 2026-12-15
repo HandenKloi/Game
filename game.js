@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.2.2';
+const VERSION='4.2.3';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -933,6 +933,6 @@ const G={
 };
 globalThis.AE=G;
 globalThis.__AE={checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4005').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4006').catch(()=>{})}catch{}
 boot();
 })();

@@ -45,6 +45,13 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(tabs.length===EXPECT.tabs,`${tag}: ${tabs.length} menu tabs [${tabs}]`);
  for(const id of tabs){await p.click(`#sheet nav button[data-tab="${id}"]`);await p.waitForTimeout(120);
   if(shots)await p.screenshot({path:`${shots}/${tag}-tab-${id}.png`})}
+ { // menu: the tab row must not move when switching tabs, and the card must stay on screen
+  const tops=new Set();let off=0;
+  await p.evaluate(()=>AE.openSheet('bag'));
+  for(const id of tabs){await p.click(`#sheet nav button[data-tab="${id}"]`);await p.waitForTimeout(100);
+   const g=await p.evaluate(()=>{const n=document.querySelector('#sheet nav').getBoundingClientRect(),c=document.querySelector('#sheet .card').getBoundingClientRect();return{top:Math.round(n.top),bottom:c.bottom,h:innerHeight}});
+   tops.add(g.top);if(g.bottom>g.h+1)off++}
+  check(tops.size===1&&off===0,`${tag}: tab row stays put on every tab (tops ${[...tops]}), card fits the screen`)}
  await p.evaluate(()=>AE.closeSheet());
 
  await p.evaluate(()=>AE.saveNow());await p.reload();

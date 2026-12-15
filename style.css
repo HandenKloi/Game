@@ -61,7 +61,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 #sheet,#dialog{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,4,5,.55);z-index:20}
 #dialog{align-items:flex-end;background:transparent;padding-bottom:calc(24px + var(--sb))}
-.card{width:min(520px,100%);max-height:86vh;overflow:auto;border-radius:20px;background:#121a19;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.card{width:min(520px,100%);max-height:86vh;max-height:calc(100dvh - 56px - var(--st) - var(--sb) - 16px);overflow:auto;border-radius:20px;background:#121a19;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.5)}
 .sheetHead{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 12px 12px 14px;background:#121a19;border-bottom:1px solid var(--line)}
 nav{display:flex;gap:4px;background:rgba(255,255,255,.05);border-radius:12px;padding:3px}
 nav button{padding:7px 14px;border-radius:9px;font-size:14px;color:var(--mute)}
@@ -140,3 +140,6 @@ nav button.gear svg{width:19px;height:19px}
 nav.fr{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
 nav.fl{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px);mask-image:linear-gradient(90deg,transparent,#000 22px)}
 nav.fl.fr{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,transparent,#000 22px,#000 calc(100% - 22px),transparent)}
+/* menu card is pinned to the top so the tab row stays put when switching tabs */
+#sheet{align-items:flex-start;padding-top:calc(56px + var(--st))}
+@media (max-height:430px){#sheet{padding-top:12px}#sheet .card{max-height:calc(100dvh - 24px)}}
