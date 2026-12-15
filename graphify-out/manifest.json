@@ -1,0 +1,110 @@
+{
+  "game.js": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927455,
+    "ast_hash": "38c0d545b5f7e974558a92d69780acd7",
+    "semantic_hash": ""
+  },
+  "manifest.json": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927512,
+    "ast_hash": "2f83c287a68759ab87e5dd369e27a0b9",
+    "semantic_hash": ""
+  },
+  "style.css": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927536,
+    "ast_hash": "73fc335165dc5535f1f156090a69fd20",
+    "semantic_hash": ""
+  },
+  "sw.js": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.392755,
+    "ast_hash": "0aa9254e60df211e1c7a3eaf2a94dfcc",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797333054.8286738,
+    "seen": 1797333219.3927562,
+    "ast_hash": "02504a0a7ec2f2f422428e137bf55bc4",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927577,
+    "ast_hash": "2154edb396377dc4e2b43d3619d3ff3b",
+    "semantic_hash": ""
+  },
+  "selftest.html": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.392759,
+    "ast_hash": "c48e06e2d6e65e736f5b8e5dd2f84b62",
+    "semantic_hash": ""
+  },
+  "assets/icon-192.png": {
+    "mtime": 1797333054.8286738,
+    "seen": 1797333219.3927598,
+    "ast_hash": "b78c58aa46900d43ca30a3ade52d3136",
+    "semantic_hash": ""
+  },
+  "assets/icon-512.png": {
+    "mtime": 1797333054.8293169,
+    "seen": 1797333219.3927608,
+    "ast_hash": "96256b01110093f67cd5c48f363885d7",
+    "semantic_hash": ""
+  },
+  "assets/textures/dirt.png": {
+    "mtime": 1797333054.8293169,
+    "seen": 1797333219.3927617,
+    "ast_hash": "a2704c2b05520964b259a4b94de8b866",
+    "semantic_hash": ""
+  },
+  "assets/textures/foliage.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927624,
+    "ast_hash": "a3e991cea411830cd9a735414cfe909a",
+    "semantic_hash": ""
+  },
+  "assets/textures/grass.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927639,
+    "ast_hash": "79c4730842e1c58cdfce3c8307f5176b",
+    "semantic_hash": ""
+  },
+  "assets/textures/leather.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.392765,
+    "ast_hash": "58e57952c831f00b2d362fae168a2f04",
+    "semantic_hash": ""
+  },
+  "assets/textures/parchment.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927658,
+    "ast_hash": "06060bba2e92a03e4820853b0feacdcd",
+    "semantic_hash": ""
+  },
+  "assets/textures/rune.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927667,
+    "ast_hash": "cd938134bd3f686fecb8d00ac84aee18",
+    "semantic_hash": ""
+  },
+  "assets/textures/stone.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927677,
+    "ast_hash": "90e66ec65691988b717efe7773c6d7ed",
+    "semantic_hash": ""
+  },
+  "assets/textures/water.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.3927689,
+    "ast_hash": "bc666deaa54ff838d452426db87bf79f",
+    "semantic_hash": ""
+  },
+  "assets/textures/wood.png": {
+    "mtime": 1797333054.829436,
+    "seen": 1797333219.39277,
+    "ast_hash": "da496abd3cbc6e825e3ff86ec2e767d2",
+    "semantic_hash": ""
+  }
+}
