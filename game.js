@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.2.0';
+const VERSION='4.2.1';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -790,11 +790,17 @@ setTimeout(checkUpdate,60e3);setInterval(checkUpdate,15*60e3);
 addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>checkUpdate())}catch{}
 const navEl=document.querySelector('#sheet nav');
+// keep the active tab visible when the tab row scrolls sideways (runs after the sheet is shown)
+function navEdges(){const m=navEl.scrollWidth-navEl.clientWidth;navEl.classList.toggle('fl',navEl.scrollLeft>2);navEl.classList.toggle('fr',navEl.scrollLeft<m-2)}
+function navFocus(){const on=navEl.querySelector('.on');if(!on)return navEdges();const n=navEl.getBoundingClientRect(),o=on.getBoundingClientRect();
+ if(o.left<n.left)navEl.scrollLeft-=n.left-o.left+6;else if(o.right>n.right)navEl.scrollLeft+=o.right-n.right+6;navEdges()}
 const liveTabs=()=>TABS.filter(t=>!(t.mod&&t.mod.off));
 function curTab(){return liveTabs().find(t=>t.id===tab)}
+const GEAR='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 function renderSheet(){
  if(panel){navEl.innerHTML=`<b class="ptitle">${panel.title||''}</b>`}
- else{if(!liveTabs().some(t=>t.id===tab))tab='bag';const bad=Object.values(MODERR).some(r=>r.n);navEl.innerHTML=liveTabs().map(t=>`<button data-tab="${t.id}" class="${t.id===tab?'on':''}">${t.label}${t.id==='set'&&bad?'<i class="dot"></i>':''}</button>`).join('')}
+ else{if(!liveTabs().some(t=>t.id===tab))tab='bag';const bad=Object.values(MODERR).some(r=>r.n);navEl.innerHTML=liveTabs().map(t=>t.id==='set'?`<button data-tab="set" class="gear ${tab==='set'?'on':''}" aria-label="Настройки" title="Настройки">${GEAR}${bad?'<i class="dot"></i>':''}</button>`:`<button data-tab="${t.id}" class="${t.id===tab?'on':''}">${t.label}</button>`).join('');
+  requestAnimationFrame(navFocus)}
  let html;try{html=panel?panel.html():tab==='bag'?bagHTML():tab==='set'?setHTML():(curTab()?curTab().html():bagHTML())}catch(e){const o=panel?null:curTab();o&&o.mod?modFail(o.mod,'tab',e):console.error(e);html='<div class="foot">Ошибка</div>'}
  ui.sheetBody.innerHTML=html}
 function openSheet(t){if(transitioning||P.dead)return;panel=null;if(typeof t==='string'&&TABS.some(x=>x.id===t))tab=t;if(!TABS.some(x=>x.id===tab))tab='bag';resetArm=false;renderSheet();ui.sheet.classList.remove('hidden');paused=true;resetJoy();held.attack=false}
@@ -815,6 +821,7 @@ ui.sheetBody.addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(k==='quality')applyQuality();if(k==='sound'&&v)audioInit();if(k==='perf'){ui.perf.classList.toggle('hidden',!v)}renderSheet()});
 navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;resetArm=false;renderSheet();ui.sheetBody.scrollTop=0});
 $('sheetClose').addEventListener('click',closeSheet);
+navEl.addEventListener('scroll',navEdges,{passive:true});
 ui.sheet.addEventListener('click',e=>{if(e.target===ui.sheet)closeSheet()});
 $('menuBtn').addEventListener('click',()=>{audioInit();if(!capture)openSheet()});
 $('dlgOk').addEventListener('click',closeDialog);
@@ -924,6 +931,6 @@ const G={
 };
 globalThis.AE=G;
 globalThis.__AE={checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4003').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4004').catch(()=>{})}catch{}
 boot();
 })();
