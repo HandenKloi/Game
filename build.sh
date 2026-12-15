@@ -11,10 +11,16 @@ OUT=docs
 rm -rf "$OUT"
 mkdir -p "$OUT/assets/textures"
 
-$ESB game.js  --minify --target=safari15 --log-level=warning --outfile="$OUT/game.js"
+# Core + mods are bundled into one file (mods register through globalThis.AE).
+MODS_ORDER="mods/economy.js mods/quests.js mods/life.js mods/fun.js"
+cat game.js $(for m in $MODS_ORDER; do [ -f "$m" ] && echo "$m"; done) > "$OUT/.bundle.js"
+$ESB "$OUT/.bundle.js" --minify --target=safari15 --log-level=warning --outfile="$OUT/game.js"
+rm "$OUT/.bundle.js"
 $ESB style.css --minify --target=safari15 --log-level=warning --outfile="$OUT/style.css"
 
 cp index.html manifest.json sw.js "$OUT/"
+sed -i '/src="mods\//d' "$OUT/index.html"
+sed -i "s#'./mods/[a-z]*\.js?v=4001',##g" "$OUT/sw.js"
 cp assets/icon-192.png assets/icon-512.png "$OUT/assets/"
 for t in grass dirt stone water; do cp "assets/textures/$t.png" "$OUT/assets/textures/"; done
 

@@ -92,6 +92,12 @@ nav button.on{background:rgba(255,255,255,.1);color:var(--ink)}
 #dialog .card{padding:16px 18px;width:min(460px,100%)}
 #dlgName{display:block;color:var(--gold);font-size:15px}
 #dlgText{margin:6px 0 14px;color:#d5ddd8;font-size:15px;line-height:1.5}
+#dlgChoices{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}#dlgChoices:empty{display:none}
+.choice{width:100%;min-height:44px;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink);text-align:left;font-size:14.5px}
+.choice.off{opacity:.45}
+#dlgChoices~#dlgOk{background:rgba(255,255,255,.06);color:var(--mute);font-weight:600}#dlgChoices:empty~#dlgOk{background:var(--gold);color:#1d1508;font-weight:700}
+.ptitle{padding:7px 10px;font-size:15px;color:var(--gold)}
+nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button{white-space:nowrap}
 #dlgOk{width:100%;min-height:46px;border-radius:12px;background:var(--gold);color:#1d1508;font-weight:700}
 
 #title{position:fixed;left:0;right:0;top:30%;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.7);animation:title 3s ease forwards}
@@ -106,6 +112,6 @@ nav button.on{background:rgba(255,255,255,.1);color:var(--ink)}
 #loading i b{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 #loading.done{opacity:0;pointer-events:none}
 
-@media (max-width:560px){.bars{width:118px}#top{width:min(340px,86vw);top:calc(102px + var(--st))}#mapWrap{width:80px;height:80px}}
+@media (max-width:560px){nav button{padding:7px 10px;font-size:13.5px}.bars{width:118px}#top{width:min(340px,86vw);top:calc(102px + var(--st))}#mapWrap{width:80px;height:80px}}
 @media (max-height:430px){#pad{transform:scale(.86);transform-origin:bottom right}#joy{width:110px;height:110px}#mapWrap{width:80px;height:80px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
