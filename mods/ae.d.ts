@@ -93,9 +93,20 @@ declare namespace AE {
     advance?(zoneId: ZoneId, step: number): void;
     die?(): void;
     npcChoices?(zoneId: ZoneId): Choice[];
+    /** Combat events. src: 'swing1'..'swing3', 's1', 's2', 's3', or a mod's own tag (shots carry .src). */
+    hit?(enemy: Enemy, amount: number, crit: boolean, src: string): void;
+    hurt?(amount: number, src: any): void;
+    perfect?(): void; dodge?(): void;
+    skill?(key: 's1' | 's2' | 's3'): void;
     filters?: Partial<{
       maxHp(v: number): number; dmg(v: number): number; armor(v: number): number; speed(v: number): number;
       crit(v: number): number; gold(v: number): number; xp(v: number): number; ambient(hex: string): string;
+      /** Crit damage multiplier (base 1.8). */ critMul(v: number): number;
+      /** Damage against one enemy before the crit roll. */ dmgVs(v: number, enemy: Enemy, src: string): number;
+      /** Damage the player takes after armor. */ taken(v: number, src: any): number;
+      /** Called when hp would drop to 0 (v = 0): return hp > 0 to survive. */ lethal(v: number): number;
+      /** Skill cooldown multiplier (clamped 0.3..2). */ cd(v: number, key: string): number;
+      stRegen(v: number): number; regen(v: number): number;
     }>;
 
     /** Set by the core: ms per frame (FPS overlay), budget throttling and the disabled flag. */
@@ -163,6 +174,15 @@ declare namespace AE {
     itemName(kind: string): string; heal(n: number): void;
     drop(kind: string, n: number, x: number, y: number): void;
     spawnEnemy(type: string, x: number, y: number, packId: string): Enemy;
+
+    // combat (filters and hooks run inside)
+    /** Damage an enemy; returns the amount dealt (0 if already dead). Kills it at 0 hp. */
+    hitEnemy(e: Enemy, base: number, knockback: number, angle: number, stagger?: boolean, src?: string): number;
+    hurtPlayer(dmg: number, src?: any, heavy?: boolean): void;
+    chill(): void; shockwave(x: number, y: number, r: number): void;
+    ring(x: number, y: number, r: number, color?: GlowColor, life?: number): void;
+    /** Live projectile list: push {x,y,z,vx,vy,r,dmg,life,hostile,kind,hit:[],pierce,a,src}. */
+    readonly shots: any[];
 
     // collision and placement
     addCollider(x: number, y: number, r: number): Point;

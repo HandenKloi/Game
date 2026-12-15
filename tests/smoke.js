@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 const args=process.argv.slice(2);
 const base=args.find(a=>a.startsWith('http'))||'http://localhost:8780/';
 const shots=args.includes('--shots')?args[args.indexOf('--shots')+1]:null;
-const EXPECT={items:22,tabs:5,mods:['economy','quests','life','fun']};
+const EXPECT={items:23,tabs:6,mods:['economy','quests','life','fun','hero']};
 const ZONES=['mistwood','stonevale','ashfield','frostpass'];
 let fails=0;const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg);if(!ok)fails++};
 
@@ -72,7 +72,7 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   check(await p.isVisible('#impText'),`${tag}: bad code rejected, panel stays open`);
   await p.fill('#impText',code);await Promise.all([p.waitForEvent('load'),p.click('[data-x="imp"]')]);await boot();
   const imp=await p.evaluate(()=>({gold:__AE.P.gold,prev:JSON.parse(localStorage.getItem('aethernfall_save_v40_prev')||'{}').p?.gold,mods:Object.keys(JSON.parse(localStorage.getItem('aethernfall_save_v40')).mods||{})}));
-  check(imp.gold===321&&imp.prev===777&&imp.mods.length===4,`${tag}: import restores progress, old one kept as backup ${JSON.stringify(imp)}`);
+  check(imp.gold===321&&imp.prev===777&&imp.mods.length===5,`${tag}: import restores progress, old one kept as backup ${JSON.stringify(imp)}`);
   // leave the game first: its pagehide handler saves, which would overwrite the corruption
   await p.goto(new URL('manifest.json',base).href);
   const backupGold=await p.evaluate(()=>{localStorage.setItem('aethernfall_save_v40','{');return JSON.parse(localStorage.getItem('aethernfall_save_v40_prev')).p.gold});
@@ -191,6 +191,42 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  await p.goto(new URL('manifest.json',base).href);await p.goto(new URL('?zone=xyz',base).href);await boot();
  check(await p.evaluate(()=>__AE.P.gold===777),'try link: an unknown zone falls back to the main save');
  check(!errs.length,`try link: no page errors${errs.length?' — '+errs.join(' | '):''}`);
+ await c.close()}
+{ // hero mod: talents, gear, crafting, drops, champions, cheat-death, save
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=stonevale',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const H="__AE.mods.find(m=>m.id==='hero').dbg";
+ const t=await p.evaluate(H=>{const d=eval(H),o={};o.d0=AE.pDmg();o.h0=AE.maxHp();d.learn('edge',5);d.learn('tough',1);o.d1=AE.pDmg();o.h1=AE.maxHp();return o},H);
+ check(t.d1>t.d0&&t.h1>t.h0,`hero: talents raise damage and health ${JSON.stringify(t)}`);
+ await p.evaluate(H=>{const d=eval(H);d.S.t={};d.calc();d.give(d.makeItem(4,15,'weapon','dawn'));d.give(d.makeItem(0,3,'helm'));d.give(d.makeItem(1,3,'boots'));AE.P.gold=5000;AE.give('essence',40,true)},H);
+ await p.evaluate(()=>AE.openSheet('hero'));await p.waitForTimeout(150);
+ const d0=await p.evaluate(()=>AE.pDmg());
+ await p.click('[data-a="equip"]');await p.waitForTimeout(100);
+ const g=await p.evaluate(H=>{const d=eval(H);return{dmg:AE.pDmg(),w:d.S.eq.weapon&&d.S.eq.weapon.name,bag:d.S.bag.length}},H);
+ check(g.w==='Клинок Зари'&&g.dmg>d0,`hero: the best item sorts first and equips from the tab, damage ${d0} → ${g.dmg}`);
+ await p.click('[data-a="up"][data-k="weapon"]');await p.waitForTimeout(100);
+ const u=await p.evaluate(H=>{const d=eval(H);return{up:d.S.eq.weapon.up,dmg:AE.pDmg(),ess:AE.count('essence')}},H);
+ check(u.up===1&&u.dmg>g.dmg&&u.ess<40,`hero: upgrade +1 costs essence and adds damage ${JSON.stringify(u)}`);
+ await p.click('[data-a="salvageAll"]');await p.waitForTimeout(100);
+ const sv=await p.evaluate(H=>{const d=eval(H);return{bag:d.S.bag.length,ess:AE.count('essence')}},H);
+ check(sv.bag===0&&sv.ess>u.ess,`hero: salvage-all empties common gear into essence ${JSON.stringify(sv)}`);
+ for(const k of['tal','stats']){await p.click(`[data-a="cat"][data-k="${k}"]`);await p.waitForTimeout(80)}
+ const ovf=await p.evaluate(()=>{const s=document.getElementById('sheetBody');return s.scrollWidth-s.clientWidth});
+ check(ovf<=1,`hero: the tab fits a phone width (overflow ${ovf}px)`);
+ await p.evaluate(()=>AE.closeSheet());
+ const dr=await p.evaluate(H=>{const d=eval(H),P=AE.P;const e=AE.spawnEnemy('golem',P.x+300,P.y,'t_hero');d.champion(e);const ok=!!e.champ&&e.elite&&/·/.test(e.qname);const n0=d.loot.length;e.hp=1;AE.hitEnemy(e,999,0,0,false,'swing1');
+  return{ok,name:e.qname,drops:d.loot.length-n0}},H);
+ check(dr.ok&&dr.drops>=1,`hero: a champion gets affixes and a name, and always drops gear ${JSON.stringify(dr)}`);
+ await p.evaluate(H=>{const d=eval(H),P=AE.P;for(const l of d.loot){l.x=P.x;l.y=P.y;l.t=1;l.z=0;l.vz=0}},H);await p.waitForTimeout(400);
+ const pk=await p.evaluate(H=>{const d=eval(H);return{left:d.loot.length,bag:d.S.bag.length}},H);
+ check(pk.left===0&&pk.bag>=1,`hero: walking over drops picks them up ${JSON.stringify(pk)}`);
+ const le=await p.evaluate(H=>{const d=eval(H),P=AE.P;d.S.eq.chest=d.makeItem(4,15,'chest','phoenix');d.calc();P.iframes=0;P.hp=5;AE.hurtPlayer(99999,null,true);const a=Math.round(P.hp);P.iframes=0;P.hp=5;AE.hurtPlayer(99999,null,true);return{first:a,dead:!!P.dead}},H);
+ check(le.first>0&&le.dead,`hero: Сердце феникса saves once, then the cooldown lets death through ${JSON.stringify(le)}`);
+ await p.waitForTimeout(3500);
+ const saved=await p.evaluate(()=>{AE.saveNow();const h=JSON.parse(localStorage.getItem('aethernfall_try_stonevale')).mods.hero;return{w:h.eq.weapon&&h.eq.weapon.up,chest:h.eq.chest&&h.eq.chest.leg}});
+ check(saved.w===1&&saved.chest==='phoenix',`hero: gear and upgrades are saved ${JSON.stringify(saved)}`);
+ check(!errs.length,`hero: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
  const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();

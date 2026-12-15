@@ -77,7 +77,11 @@ Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `
 | `advance(zoneId, step)` | a main-quest step advanced |
 | `die()` | the player died |
 | `npcChoices(zoneId)` → `[{label, act(), keep?, disabled?}]` | extra buttons in the main zone NPC's dialog |
-| `filters: {name: (value)=>value}` | stat pipelines: `maxHp`, `dmg`, `armor` (0–0.75 reduction), `speed` (multiplier, base 1), `crit` (chance, base .1), `gold` (per-pickup amount), `xp` (per-gain amount), `ambient` (light-map ambient hex colour) |
+| `hit(enemy, amount, crit, src)` | the player damaged an enemy. `src` is `'swing1'..'swing3'`, `'s1'`, `'s2'`, `'s3'` or a shot's `.src`. Your own follow-up damage should pass its own tag and skip it here, or procs loop |
+| `hurt(amount, src)` | the player took damage; `src` is the enemy (`src.dk==='enemy'`), a shot or `null` |
+| `perfect()` / `dodge()` | a perfect dodge / any dodge |
+| `skill(key)` | a skill fired (`'s1'`, `'s2'`, `'s3'`) |
+| `filters: {name: (value)=>value}` | stat pipelines: `maxHp`, `dmg`, `armor` (0–0.75 reduction), `speed` (multiplier, base 1), `crit` (chance, base .1), `gold` (per-pickup amount), `xp` (per-gain amount), `ambient` (light-map ambient hex colour), `critMul` (base 1.8), `dmgVs(v, enemy, src)` (damage against one enemy), `taken(v, src)` (damage the player takes, after armor), `lethal(0)` (return hp > 0 to survive a killing blow; the first mod that does wins), `cd(v, key)` (cooldown multiplier, clamped 0.3–2), `stRegen` and `regen` (multipliers of stamina and out-of-combat health regen) |
 
 ## State and helpers on `G` (= `globalThis.AE`)
 
@@ -95,6 +99,7 @@ Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `
 - **Feedback:** `toast(text)`, `addText(x, y, text, color, size)` (world, floats up), `sfx(name)`, `sample(set, vol?, rate?)` (a CC0 sample, returns `false` if sound is off or still loading, so `G.sample(...)||G.play(...)` falls back to synth), `amb(name, level)` (looping ambience target, call each frame) and `burst(x, y, color, n, speed)`.
   - `sfx` names: `swing hit kill hurt dodge coin pick lvl quest spin spark slam perfect portal shot fire death potion deny boss`.
   - `G.play((tone,noise)=>{ tone(f1,f2,dur,type,vol,delay); noise(dur,freq,q,vol,delay) })` makes a custom synth sound. It is safe when muted.
+- **Combat:** `hitEnemy(e, base, knockback, angle, stagger?, src?)` runs `dmgVs`, the crit roll and the `hit` hook, and kills at 0 hp. `hurtPlayer(dmg, src?, heavy?)` respects dodge frames, armor and `taken`/`lethal`. `chill()` slows the player, `shockwave(x, y, r)` pushes enemies, `ring(x, y, r, color, life)` draws an expanding ring, `shots` is the live projectile list.
 - **Progress:** `gainXP(n)`, `heal(n)`, `save()` (debounced), `spawnEnemy(type, x, y, packId)` (use a unique packId string; the returned enemy can be modified, e.g. `e.hp=e.max*=2; e.elite=true`).
 - **Collision:**
   - `addCollider(x, y, r)` makes a solid circle for the player. Add it in `zone()`.
@@ -138,6 +143,7 @@ Props are cleared within 240 px of the camp. Reserved spots:
   - `bait`.
 - **fun:** `fish_perch fish_trout fish_pike fish_eel fish_gold fish_ember`, and `map` (treasure map).
 - **life:** `meat`.
+- **hero:** `essence` (from salvaged gear). Gear itself lives in the hero mod's own save, not in `P.inv`.
 - **quests:** none (rewards gold, xp, potions and base items, plus other mods' items if `G.ITEM[k]` exists).
 
 Base items: `herb wood ore` (core). `gold` and `pot` are special.

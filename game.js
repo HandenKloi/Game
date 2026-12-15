@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.4.1';
+const VERSION='4.5.0';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -441,10 +441,10 @@ function attack(){
  sfx('swing');
 }
 function swingHit(){const c=P.combo,R=c===3?106:90,arc=c===3?1.4:1.1,mul=c===3?1.7:1;let n=0,stone=0;
- for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);if(d>R+e.r)continue;const a=Math.atan2(dy,dx);if(d>e.r+P.r+6&&Math.abs(angDiff(a,P.dir))>arc)continue;hitEnemy(e,pDmg()*mul,c===3?280:110,a,c===3);n++;if(e.d.draw==='golem')stone=1}
+ for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);if(d>R+e.r)continue;const a=Math.atan2(dy,dx);if(d>e.r+P.r+6&&Math.abs(angDiff(a,P.dir))>arc)continue;hitEnemy(e,pDmg()*mul,c===3?280:110,a,c===3,'swing'+c);n++;if(e.d.draw==='golem')stone=1}
  if(n){hitstop=c===3?.08:.045;shakeAdd(c===3?5:2.2);sfx('hit');if(stone)sfx('metal')}}
-function hitEnemy(e,base,kb,a,stagger){
- const crit=time<P.empower||rnd()<filt('crit',.1),amt=Math.round(base*(crit?1.8:1)*(.9+rnd()*.2));
+function hitEnemy(e,base,kb,a,stagger,src){if(e.dead)return 0;base=filt('dmgVs',base,e,src);
+ const crit=time<P.empower||rnd()<filt('crit',.1),amt=Math.max(1,Math.round(base*(crit?filt('critMul',1.8):1)*(.9+rnd()*.2)));
  e.hp-=amt;e.flash=.1;e.showHp=3;
  const k=e.boss?kb*.15:e.d.heavy?kb*.5:kb;e.kx+=Math.cos(a)*k;e.ky+=Math.sin(a)*k;
  if(stagger&&!e.boss&&e.st==='wind'){e.st='stun';e.t=.5;addText(e.x,e.y-e.d.h*(e.d.s||1)-18,'Сбит','#9fe6ff',13)}
@@ -452,7 +452,8 @@ function hitEnemy(e,base,kb,a,stagger){
  burst(e.x,e.y,'warm',crit?9:5,150,true,2.6,e.d.h*.5*(e.d.s||1));burst(e.x,e.y,'#5a1a1a',3,90,false,2.2,e.d.h*.4);
  if(Q.fin){fx.push({k:'ring',x:e.x,y:e.y,R:crit?50:30,t:0,life:.26,c:crit?'gold':'warm'});if(e.d.heavy||e.d.draw==='golem')burst(e.x,e.y,'white',5,230,true,1.8,e.d.h*.55*(e.d.s||1))}
  if(e.st==='idle'||e.st==='return')aggro(e);
- if(e.hp<=0)killEnemy(e)}
+ hook('hit',e,amt,crit,src);
+ if(e.hp<=0&&!e.dead)killEnemy(e);return amt}
 function killEnemy(e){e.dead=.001;e.hp=0;const d=e.d,s=d.s||1;
  burst(e.x,e.y,d.draw==='imp'||d.draw==='ember'?'fire':d.draw==='golem'?'cool':'warm',e.boss?40:16,e.boss?260:170,true,3.4,d.h*.5*s);
  burst(e.x,e.y,d.draw==='golem'?'#6f6a5f':'#3a2420',e.boss?20:8,130,false,3,d.h*.4*s);
@@ -495,15 +496,15 @@ const fx=[];
 function hurtPlayer(dmg,src,heavy){
  if(P.dead)return;
  if(time<P.iframes){if(time-P.lastDodge<.34&&P.perfectReady){P.perfectReady=false;perfect()}return}
- const amt=Math.max(1,Math.round(dmg*(1-armorRed())*(.9+rnd()*.2)));
- P.hp-=amt;P.iframes=time+.45;P.flash=.12;P.lastHurt=time;hurtFlash();shakeAdd(heavy?9:5);sfx('hurt');
+ const amt=Math.max(1,Math.round(filt('taken',dmg*(1-armorRed())*(.9+rnd()*.2),src)));
+ P.hp-=amt;hook('hurt',amt,src);P.iframes=time+.45;P.flash=.12;P.lastHurt=time;hurtFlash();shakeAdd(heavy?9:5);sfx('hurt');
  addText(P.x,P.y-58,'−'+amt,'#ff7a70',16);
  if(navigator.vibrate)try{navigator.vibrate(heavy?40:20)}catch{}
  if(src){const a=Math.atan2(P.y-src.y,P.x-src.x),k=heavy?420:240;P.vx+=Math.cos(a)*k;P.vy+=Math.sin(a)*k}
- if(P.hp<=0){P.hp=0;die()}}
+ if(P.hp<=0){P.hp=Math.max(0,filt('lethal',0));if(P.hp<=0){P.hp=0;die()}}}
 // frost shots slow the player for a moment (blue aura, shown once per chill)
 function chill(){if(P.dead)return;if(time>P.slowT)addText(P.x,P.y-76,'Замедление','#a8ecff',13);P.slowT=time+2.2;burst(P.x,P.y,'cool',10,90,true,2.4,30)}
-function perfect(){slow=.75;P.st=Math.min(100,P.st+40);P.empower=time+2.5;addText(P.x,P.y-70,'Идеально!','#9fe6ff',17);sfx('perfect');fx.push({k:'ring',x:P.x,y:P.y,R:90,t:0,life:.5,c:'cool'})}
+function perfect(){hook('perfect');slow=.75;P.st=Math.min(100,P.st+40);P.empower=time+2.5;addText(P.x,P.y-70,'Идеально!','#9fe6ff',17);sfx('perfect');fx.push({k:'ring',x:P.x,y:P.y,R:90,t:0,life:.5,c:'cool'})}
 function die(){P.dead=true;hook('die');P.atkT=P.spinT=P.dashT=P.leapT=P.lz=P.slowT=0;sfx('death');burst(P.x,P.y,'red',20,140);
  setTimeout(()=>{ui.fade.classList.add('on');setTimeout(()=>{const lost=Math.floor(P.gold*.1);P.gold-=lost;P.dead=false;P.hp=maxHp();P.st=100;P.x=Z.camp.x+70;P.y=Z.camp.y+60;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;
   for(const e of enemies)if(!e.dead&&e.st!=='idle'){e.st='return'}shots=[];ui.fade.classList.remove('on');toast(lost?`Вы очнулись у костра · −${lost} золота`:'Вы очнулись у костра');saveSoon()},550)},1000)}
@@ -514,14 +515,14 @@ function dodge(){
  if(P.dead||transitioning||P.dashT>0||P.leapT>0||time<P.dashCd)return;
  if(P.st<22){noStamina();return}
  P.st-=22;P.stDelay=.6;let ax=inp.x,ay=inp.y;if(hyp(ax,ay)<.2){ax=Math.cos(P.dir);ay=Math.sin(P.dir)}const l=hyp(ax,ay);ax/=l;ay/=l;P.dir=Math.atan2(ay,ax);
- P.dashT=.2;P.dashX=ax*760;P.dashY=ay*760;P.iframes=time+.3;P.lastDodge=time;P.perfectReady=true;P.dashCd=time+.42;P.atkT=0;sfx('dodge');if(Q.fin)burst(P.x,P.y,dustC(),9,130,false,3.4,2)}
+ P.dashT=.2;P.dashX=ax*760;P.dashY=ay*760;P.iframes=time+.3;P.lastDodge=time;P.perfectReady=true;P.dashCd=time+.42;P.atkT=0;sfx('dodge');hook('dodge');if(Q.fin)burst(P.x,P.y,dustC(),9,130,false,3.4,2)}
 function skill(k){
  const s=SK[k];if(P.dead||transitioning||P.leapT>0)return;
  if(P.level<s.lvl){toast(`${s.n} откроется на ${s.lvl} уровне`);sfx('deny');return}
  if(P.cd[k]>time)return;
  if(k==='pot'){if(P.pot<=0){toast('Нет зелий — сварите в сумке');sfx('deny');return}if(P.hp>=maxHp()){toast('Здоровье полное');return}P.pot--;const h=Math.round(maxHp()*.45);P.hp=Math.min(maxHp(),P.hp+h);addText(P.x,P.y-60,'+'+h,'#8fe08a',17);burst(P.x,P.y,'green',22,120,true,3,30);sfx('potion');P.cd.pot=time+s.cd;saveSoon();return}
  if(P.st<s.st){noStamina();return}
- P.st-=s.st;P.stDelay=.6;P.cd[k]=time+s.cd;
+ P.st-=s.st;P.stDelay=.6;P.cd[k]=time+s.cd*clamp(filt('cd',1,k),.3,2);hook('skill',k);
  if(k==='s1'){P.spinT=.46;P.spinTicks=0;P.atkT=0;sfx('spin')}
  else if(k==='s3')leap();
  else{const t=nearestEnemy(420);const a=t?Math.atan2(t.y-P.y,t.x-P.x):P.dir;P.dir=a;for(let i=-1;i<=1;i++){const b=a+i*.16;shots.push({x:P.x+Math.cos(b)*20,y:P.y+Math.sin(b)*20,z:26,vx:Math.cos(b)*650,vy:Math.sin(b)*650,r:10,dmg:pDmg()*1.15,life:.62,hostile:false,kind:'spark',hit:[],pierce:3,a:b})}sfx('spark')}}
@@ -532,9 +533,9 @@ function leap(){const t=nearestEnemy(300);let tx,ty;
  const c=Math.cos(P.dir);if(Math.abs(c)>.12)P.face=c>0?1:-1;
  P.leapT=P.leapDur=.42;P.lx0=P.x;P.ly0=P.y;P.lx1=tx;P.ly1=ty;P.atkT=P.spinT=P.dashT=0;P.iframes=time+.55;P.vx=P.vy=0;sfx('dodge');sfx('draw')}
 function leapLand(){P.lz=0;const R=135;let n=0;
- for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<R+e.r){hitEnemy(e,pDmg()*2.2,330,Math.atan2(dy,dx),true);if(!e.boss&&!e.dead){e.st='stun';e.t=1.2;e.atk=null;e.spk=null}n++}}
+ for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<R+e.r){hitEnemy(e,pDmg()*2.2,330,Math.atan2(dy,dx),true,'s3');if(!e.boss&&!e.dead){e.st='stun';e.t=1.2;e.atk=null;e.spk=null}n++}}
  shockwave(P.x,P.y,R);fx.push({k:'ring',x:P.x,y:P.y,R,t:0,life:.4,c:'gold'});hitstop=.09;shakeAdd(9);sfx('slam');if(n)sfx('hit');burst(P.x,P.y,'gold',18,220,true,3,6)}
-function spinTick(){let n=0;for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<125+e.r){hitEnemy(e,pDmg()*.95,250,Math.atan2(dy,dx),true);n++}}if(n){hitstop=.05;shakeAdd(3);sfx('hit')}fx.push({k:'ring',x:P.x,y:P.y,R:125,t:0,life:.3,c:'white'})}
+function spinTick(){let n=0;for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<125+e.r){hitEnemy(e,pDmg()*.95,250,Math.atan2(dy,dx),true,'s1');n++}}if(n){hitstop=.05;shakeAdd(3);sfx('hit')}fx.push({k:'ring',x:P.x,y:P.y,R:125,t:0,life:.3,c:'white'})}
 function portalOpen(){const st=qcur();return st&&st.k==='portal'}
 function interactTarget(){let best=null,bd=1e9;const c=(o,r,type,label)=>{const d=hyp(P.x-o.x,P.y-o.y);if(d<r&&d<bd){bd=d;best={o,type,label}}};
  c(Z.npc,100,'npc','Говорить');if(portalOpen())c(Z.portal,120,'portal','Войти в портал');for(const n of nodes)if(n.alive)c(n,78,'node',NODE[n.type].label);
@@ -591,9 +592,9 @@ function updPlayer(dt){
  P.buffer=Math.max(0,P.buffer-dt);
  if(held.attack&&P.atkT<=0&&P.spinT<=0&&P.dashT<=0)attack();
  if(P.spinT>0){P.spinT-=dt;if(P.spinTicks===0&&P.spinT<.4){P.spinTicks=1;spinTick()}else if(P.spinTicks===1&&P.spinT<.16){P.spinTicks=2;spinTick()}}
- P.stDelay-=dt;if(P.stDelay<=0)P.st=Math.min(100,P.st+32*dt);
+ P.stDelay-=dt;if(P.stDelay<=0)P.st=Math.min(100,P.st+32*filt('stRegen',1)*dt);
  const mh=maxHp(),nearCamp=hyp(P.x-Z.camp.x,P.y-Z.camp.y)<230;
- if(time-P.lastHurt>5||nearCamp)P.hp=Math.min(mh,P.hp+mh*(nearCamp?.08:.012)*dt);
+ if(time-P.lastHurt>5||nearCamp)P.hp=Math.min(mh,P.hp+mh*(nearCamp?.08:filt('regen',.012))*dt);
 }
 function updEnemies(dt){
  for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];
@@ -628,7 +629,7 @@ function updShots(dt){
   if(s.kind==='fire'&&rnd()<.6)part(s.x,s.y,(rnd()-.5)*30,(rnd()-.5)*30,.35,3.5,'fire',true,s.z);
   if(s.kind==='spark'&&rnd()<.8)part(s.x,s.y,0,0,.25,3,'cool',true,s.z);
   if(s.hostile){if(!P.dead&&hyp(s.x-P.x,s.y-P.y)<s.r+P.r){if(time<P.iframes){if(time-P.lastDodge<.34&&P.perfectReady){P.perfectReady=false;perfect()}}else{hurtPlayer(s.dmg,s,false);if(s.kind==='frost')chill();kill=true}}}
-  else for(const e of enemies){if(e.dead||s.hit.includes(e))continue;if(hyp(s.x-e.x,s.y-e.y)<s.r+e.r){s.hit.push(e);hitEnemy(e,s.dmg,90,s.a,false);if(--s.pierce<=0){kill=true;break}}}
+  else for(const e of enemies){if(e.dead||s.hit.includes(e))continue;if(hyp(s.x-e.x,s.y-e.y)<s.r+e.r){s.hit.push(e);hitEnemy(e,s.dmg,90,s.a,false,s.src||'s2');if(--s.pierce<=0){kill=true;break}}}
   if(!kill){const cx=Math.floor((s.x+GO)/CELL),cy=Math.floor((s.y+GO)/CELL),cell=grid[clamp(cy,0,gh-1)*gw+clamp(cx,0,gw-1)];for(const p of cell)if(p.cr>16&&hyp(s.x-p.x,s.y-p.y)<p.cr){kill=true;break}}
   if(kill){if(s.kind!=='arrow')burst(s.x,s.y,s.kind==='fire'?'fire':'cool',6,90,true,2.5,s.z);shots.splice(i,1)}}}
 function updMisc(dt){
@@ -1106,7 +1107,7 @@ const G={
  take(k,n=1){if(!G.has(k,n))return false;if(k==='gold')P.gold-=n;else if(k==='pot')P.pot-=n;else P.inv[k]-=n;saveSoon();return true},
  itemName(k){return k==='gold'?'Золото':k==='pot'?'Зелье жизни':(ITEM[k]||NODE[k]||{name:k}).name},
  heal(n){P.hp=Math.min(maxHp(),P.hp+n)},
- drop,spawnEnemy,
+ drop,spawnEnemy,hitEnemy,hurtPlayer,chill,shockwave,ring(x,y,R,c='warm',life=.4){fx.push({k:'ring',x,y,R,t:0,life,c})},get shots(){return shots},
  addCollider(x,y,r){const o={x,y,cr:r,dk:'hidden'};grid[cellOf(x,y)].push(o);return o},
  freeSpot(x,y,pad=0){if(x<60||y<60||x>WW-60||y>WH-60||inPond(x,y,20+pad)||nearProp(x,y,40+pad))return false;return true},
  inPond,roadDist,
@@ -1114,6 +1115,6 @@ const G={
 globalThis.AE=G;
 globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4011').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4012').catch(()=>{})}catch{}
 boot();
 })();
