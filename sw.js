@@ -1,10 +1,12 @@
-const CACHE_NAME='aethernfall-v4002';
-const CORE=['./','./index.html','./style.css?v=4002','./game.js?v=4002','./manifest.json?v=4002','./mods/economy.js?v=4002','./mods/quests.js?v=4002','./mods/life.js?v=4002','./mods/fun.js?v=4002',
+const CACHE_NAME='aethernfall-v4003';
+const CORE=['./','./index.html','./style.css?v=4003','./game.js?v=4003','./manifest.json?v=4003','./mods/economy.js?v=4003','./mods/quests.js?v=4003','./mods/life.js?v=4003','./mods/fun.js?v=4003',
  './assets/textures/grass.png','./assets/textures/dirt.png','./assets/textures/stone.png','./assets/textures/water.png',
  './assets/icon-192.png','./assets/icon-512.png'];
 
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()));
+// If precaching fails the install fails too: the previous worker and its cache stay in charge
+// (the browser retries later) instead of activating a worker with an empty cache.
+ event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));
 });
 
 self.addEventListener('activate',event=>{

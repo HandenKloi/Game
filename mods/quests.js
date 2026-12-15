@@ -295,7 +295,7 @@ function journalHTML(){let h=`<div class="qs-sec" style="margin-top:4px">Кон�
  <div class="foot">Заработано на заданиях: ${st.gold} золота</div>`;return h}
 
 /* ---------- mod ---------- */
-const M={id:'quests',
+const M={id:'quests',name:'Задания',version:1,
  init(){try{const el=document.createElement('style');el.textContent=CSS;document.head.appendChild(el)}catch{}
   G.addTab({id:'quests',label:'Журнал',html:journalHTML,click(){return false}})},
  load(d){if(!d||typeof d!=='object'||d.v!==1)return;const f=fresh();
@@ -350,7 +350,7 @@ const M={id:'quests',
    ctx.globalAlpha=a;ctx.fillStyle='rgba(9,13,15,.55)';const bw=tw+34,bx=W/2-bw/2;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,y,bw,22,11);else ctx.rect(bx,y,bw,22);ctx.fill();
    ctx.fillStyle='#e8c27a';ctx.save();ctx.translate(bx+13,y+11);ctx.rotate(Math.PI/4);ctx.fillRect(-2.6,-2.6,5.2,5.2);ctx.restore();
    ctx.fillStyle='#e6ece8';ctx.textAlign='left';ctx.fillText(txt,bx+23,y+15,W-60);ctx.globalAlpha=1}},
- interact(cand){if(!R.board)return;cand(R.board,95,'Задания',openBoard);
+ interact(cand){if(!R.board)return;cand(R.board,95,'Задания',openBoard,10);
   if(R.npc)cand(R.npc,90,'Говорить',talkStory);
   for(const o of R.obj)if(storyObjActive(o))cand(o,80,o.label,useObj);
   for(const s of R.spots)if(!s.c.done)cand(s,80,'Осмотреть',s=>{complete(s.c);G.burst(s.x,s.y,'gold',16,120);G.toast(`Найдено: ${s.c.item}`)})},

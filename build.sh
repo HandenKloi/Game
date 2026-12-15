@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 
 ESB="npx -y esbuild@0.24.2"
 BUILD="$(date -u +%y%m%d%H%M)"
-OUT=docs
+OUT="${OUT:-docs}"
+case "$OUT" in ""|/*|*..*) echo "build: OUT must be a relative folder inside the repo" >&2; exit 1;; esac
 
 # Dev cache-bust tag (e.g. 4001) is read from index.html, not hardcoded; every file must agree on it,
 # otherwise the build would ship without a fresh cache key and phones would keep the old version.

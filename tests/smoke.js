@@ -13,7 +13,9 @@ let fails=0;const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg);if(!ok)
 
 (async()=>{const b=await chromium.launch();
 for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
- const c=await b.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];
+ const c=await b.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,serviceWorkers:tag==='portrait'?'block':'allow'});
+ // portrait blocks the service worker: requests it makes bypass page.route (update-banner test)
+ const p=await c.newPage();const errs=[];
  p.on('pageerror',x=>errs.push(x.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
  await p.goto(base);await p.evaluate(()=>localStorage.clear());await p.reload();
  await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
@@ -27,7 +29,7 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   await p.evaluate(()=>{for(let i=0;i<1800;i++)__AE.update(1/60);__AE.render()}); // 30 s of game time
   // useTarget refreshes on the UI tick, so let real frames run after each teleport
   const spots=await p.evaluate(()=>{const C=AE.Z.camp,s=Math.sign(AE.Z.npc.x-C.x);
-   return{board:[C.x+s*20,C.y-105],gambler:[C.x+s*125,C.y+190]}});
+   return{board:[C.x+s*20,C.y-130],gambler:[C.x+s*125,C.y+165]}});
   const camp={};
   const want={board:'Задания',gambler:'Сыграть в кости'};
   // villagers wander through the camp and can be nearer than the target, so retry a few times
@@ -72,6 +74,34 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   await p.evaluate(()=>__AE.a2hs(479.9));await p.waitForTimeout(400);
   check(await p.isHidden('#dialog'),`${tag}: no home-screen hint outside iOS Safari`);
  }
+
+ if(tag==='portrait'){ // mod robustness: save versions + migration, broken mod isolation, update banner
+  const boot=()=>p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+  await p.goto(new URL('manifest.json',base).href);
+  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('aethernfall_save_v40'));s.mods.mtest={a:1};if(s.modv)delete s.modv.mtest;localStorage.setItem('aethernfall_save_v40',JSON.stringify(s))});
+  await p.goto(base);await boot();await p.touchscreen.tap(w/2,h/2);
+  const mig=await p.evaluate(()=>{AE.register({id:'mtest',version:2,migrate:(d,from)=>({b:d.a+1,from}),load(d){window.__mt=d},save(){return window.__mt}});AE.saveNow();
+   const s=JSON.parse(localStorage.getItem('aethernfall_save_v40'));return{got:window.__mt,v:s.modv}});
+  check(mig.got&&mig.got.b===2&&mig.got.from===1&&mig.v.mtest===2&&mig.v.economy===1,`${tag}: mod save migrated v1 → v2 ${JSON.stringify(mig)}`);
+  const t0=await p.evaluate(()=>{AE.register({id:'broken',name:'Сломанный',init(G){G.addTab({id:'brk',label:'Брк',html(){return'x'}})},update(){throw new Error('boom')}});return AE.time});
+  await p.waitForTimeout(600);
+  const br=await p.evaluate(()=>({r:AE.modErrors.broken,time:AE.time,toast:document.getElementById('toasts')?.textContent||''}));
+  check(br.r&&br.r.off&&br.time>t0+.2,`${tag}: broken mod disabled after 3 errors, game keeps running ${JSON.stringify(br.r)}`);
+  await p.evaluate(()=>AE.openSheet('set'));await p.waitForTimeout(150);
+  const ui=await p.evaluate(()=>({tabs:[...document.querySelectorAll('#sheet nav button')].map(b=>b.dataset.tab),dot:!!document.querySelector('#sheet nav .dot'),bad:[...document.querySelectorAll('.modrow')].some(r=>/Сломанный/.test(r.textContent)&&r.querySelector('em.bad'))}));
+  check(!ui.tabs.includes('brk')&&ui.dot&&ui.bad,`${tag}: settings show the disabled mod, its tab is hidden ${JSON.stringify(ui)}`);
+  if(shots){await p.evaluate(()=>document.querySelector('.modrow').scrollIntoView({block:'center'}));await p.screenshot({path:`${shots}/mods-status.png`})}
+  await p.evaluate(()=>AE.closeSheet());
+  await p.route('**/index.html',async r=>{const res=await r.fetch();const body=(await res.text()).replace(/game\.js\?v=\w+/,'game.js?v=NEWER');await r.fulfill({response:res,body})});
+  const upd=await p.evaluate(()=>__AE.checkUpdate());await p.unroute('**/index.html');
+  check(upd&&await p.isVisible('#upd'),`${tag}: "new version" banner when index.html has a newer build`);
+  if(shots)await p.screenshot({path:`${shots}/update-banner.png`});
+  for(let i=errs.length-1;i>=0;i--)if(/\[mod broken\]|boom/.test(errs[i]))errs.splice(i,1);
+ }
+ if(tag==='landscape'){ // service worker precached the app shell
+  const n=await p.evaluate(async()=>{await navigator.serviceWorker.ready;const k=(await caches.keys()).filter(k=>k.startsWith('aethernfall-'));return k.length?(await (await caches.open(k[0])).keys()).length:0});
+  check(n>=11,`${tag}: service worker cache holds the app shell (${n} entries)`);
+ }
  check(errs.length===0,`${tag}: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // iOS Safari tab (not installed): home-screen hint + settings warning
@@ -89,6 +119,14 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(await p.isVisible('.warnline'),'ios: settings show the Safari storage warning');
  if(shots)await p.screenshot({path:`${shots}/ios-settings.png`});
  check(errs.length===0,`ios: no page errors${errs.length?' — '+errs.join(' | '):''}`);
+ await c.close()}
+{ // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
+ const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();
+ await p.goto(base);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});await p.mouse.click(420,200);
+ await p.evaluate(()=>{__AE.settings.perf=true;window.__heavy={id:'heavy',update(){const t=performance.now();while(performance.now()-t<12);}};AE.register(window.__heavy)});
+ await p.waitForFunction(()=>window.__heavy.half,null,{timeout:15000}).catch(()=>{});
+ const r=await p.evaluate(()=>({half:!!window.__heavy.half,avg:+window.__heavy.avg.toFixed(1),perf:document.getElementById('perf').textContent}));
+ check(r.half&&/heavy/.test(r.perf),`budget: heavy mod switched to every other frame ${JSON.stringify(r)}`);
  await c.close()}
 await b.close();
 console.log(fails?`\n${fails} check(s) failed`:'\nall checks passed');process.exit(fails?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -287,7 +287,7 @@ const CSS=`.ec-head{display:flex;align-items:center;gap:10px;margin-bottom:2px}.
 .ec-buff i{width:9px;height:9px;border-radius:50%}.ec-buff b{color:var(--ink)}`;
 
 /* ---------- mod ---------- */
-const M={id:'economy',
+const M={id:'economy',name:'Торговля и ремесло',version:1,
  init(){
   for(const k in DEFS)G.registerItem(k,Object.assign({},DEFS[k],{drawPick:ART[k]}));
   try{const s=document.createElement('style');s.id='ec-style';s.textContent=CSS;document.head.appendChild(s)}catch{}

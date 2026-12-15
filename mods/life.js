@@ -7,7 +7,7 @@ const FONT='600 12.5px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif';
 const mc=document.createElement('canvas').getContext('2d');mc.font=FONT;
 const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const pick=a=>a[rnd()*a.length|0];
-const M={id:'life'};
+const M={id:'life',name:'Жизнь мира',version:1};
 
 /* ---------- persistent + runtime state ---------- */
 let dayT=.12,NIGHT=0,WARM=0,lastDay=.12,zid='',visit=0,frame=0,litFrame=-1,discT=0,C=null,Z=null;

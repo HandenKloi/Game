@@ -442,7 +442,7 @@ button.fn-die:not(:disabled){animation:fnPulse 1.1s ease-in-out infinite}@keyfra
 @media (max-height:500px) and (min-width:560px){.fn-dice{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 14px;align-items:start}.fn-say,.fn-st{grid-column:1/3}.fn-say{min-height:0;margin-bottom:10px;font-size:14px}.fn-tbl{margin:0}.fn-ctl .fn-res{margin-bottom:6px}.fn-ctl .fn-go{margin-top:6px}.fn-st{margin-top:8px}}`;
 
 /* ---------- mod ---------- */
-const M={id:'fun',
+const M={id:'fun',name:'Развлечения',version:1,
  init(){
   for(const k of FORDER){const f=FISH[k];G.registerItem(k,{name:f.name,color:f.color,price:f.price,desc:k==='fish_ember'?'Живёт в лаве и не остывает.':k==='fish_gold'?'Говорят, приносит удачу.':'Свежий улов.',drawPick:(c,p)=>{c.rotate(-.25+Math.sin(G.time*3+p.ph)*.1);drawFish(c,k,k==='fish_eel'||k==='fish_pike'?19:15)}})}
   G.registerItem('map',{name:'Карта сокровищ',color:'#d9b77a',price:15,desc:'Отмечает место клада в текущей зоне.',drawPick:c=>drawMapPick(c)});

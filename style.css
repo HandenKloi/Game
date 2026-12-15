@@ -17,7 +17,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #st{height:4px}#st b{background:#e8c27a}
 #xp{height:2px}#xp b{background:#86d2dc}
 #st.low b{background:#7c6a4a}
-#perf{position:fixed;left:calc(14px + var(--sl));top:calc(56px + var(--st));font:600 11px ui-monospace,Menlo,monospace;color:var(--mute);pointer-events:none}
+#perf{position:fixed;left:calc(14px + var(--sl));top:calc(56px + var(--st));white-space:pre;line-height:1.35;font:600 11px ui-monospace,Menlo,monospace;color:var(--mute);pointer-events:none}
 
 #top{position:fixed;left:50%;top:calc(12px + var(--st));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(420px,52vw)}
 #obj{padding:6px 14px;border-radius:20px;background:var(--glass);font-size:13px;color:#dfe7e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;transition:transform .3s}
@@ -119,3 +119,13 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 @media (max-width:560px){nav button{padding:7px 10px;font-size:13.5px}.bars{width:118px}#top{width:min(340px,86vw);top:calc(102px + var(--st))}#mapWrap{width:80px;height:80px}}
 @media (max-height:430px){#pad{transform:scale(.86);transform-origin:bottom right}#joy{width:110px;height:110px}#mapWrap{width:80px;height:80px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* mod status (settings) */
+.modrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;font-size:14px}
+.modrow em{font-style:normal;font-size:12.5px;align-self:center}
+.modrow em.ok{color:#8fc79a}.modrow em.warn{color:#e8c27a}.modrow em.bad{color:#ef7b7b}
+.modrow small{grid-column:1/3;font:11px/1.3 ui-monospace,Menlo,monospace;color:#7f8f89;word-break:break-word}
+nav button .dot{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#ef7b7b;vertical-align:middle}
+/* new version banner */
+#upd{position:fixed;left:50%;bottom:calc(232px + var(--sb));transform:translateX(-50%);z-index:30;padding:10px 18px;border-radius:22px;background:rgba(232,194,122,.95);color:#1d1508;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:updin .3s ease-out}
+@keyframes updin{from{opacity:0;transform:translate(-50%,8px)}}
+@media (max-height:430px){#upd{bottom:auto;top:calc(64px + var(--st))}}

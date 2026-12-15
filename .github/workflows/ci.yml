@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright (Chromium)
+        run: |
+          npm i --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Committed docs/ matches the sources
+        run: ./tests/docs-fresh.sh   # also leaves a fresh build in _ci/
+      - name: Serve dev tree and build
+        run: |
+          python3 -m http.server 8780 >/dev/null 2>&1 &
+          (cd _ci && python3 -m http.server 8781 >/dev/null 2>&1 &)
+          sleep 1
+      - name: Smoke test — dev (core + separate mod scripts)
+        run: node tests/smoke.js http://localhost:8780/
+      - name: Smoke test — production bundle
+        run: node tests/smoke.js http://localhost:8781/
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _ci
+
+  # Off until Settings → Pages → Source is switched to "GitHub Actions" and the repository
+  # variable PAGES_VIA_ACTIONS is set to true. Until then Pages serves the committed docs/.
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && vars.PAGES_VIA_ACTIONS == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

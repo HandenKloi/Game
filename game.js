@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.1.1';
+const VERSION='4.2.0';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -93,17 +93,33 @@ let time=0,paused=false,hitstop=0,slow=0,shake=0,transitioning=false,boss=null,c
 const cam={x:0,y:0};
 
 /* ---------- mods ---------- */
-const MODS=[],ITEM={},TABS=[{id:'bag',label:'Сумка'},{id:'set',label:'Настройки'}];let modRaw={},booted=false,capture=null,panel=null;
-function hook(n,...a){for(const m of MODS)if(m[n])try{m[n](...a)}catch(e){console.error(`[mod ${m.id}] ${n}`,e)}}
-function filt(n,v,...a){for(const m of MODS){const f=m.filters&&m.filters[n];if(f)try{const r=f(v,...a);if(r!==undefined&&r===r)v=r}catch(e){console.error(`[mod ${m.id}] filter ${n}`,e)}}return v}
-function gather(n,...a){const out=[];for(const m of MODS)if(m[n])try{const r=m[n](...a);if(r&&r.length)out.push(...r)}catch(e){console.error(`[mod ${m.id}] ${n}`,e)}return out}
+const MODS=[],ITEM={},TABS=[{id:'bag',label:'Сумка'},{id:'set',label:'Настройки'}];let modRaw={},modvRaw={},initing=null,booted=false,capture=null,panel=null;
+// Mod error log: every failure is counted; 3 failures in a row of the same hook disable the mod for this session.
+const MODERR={};const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const modName=m=>m.name||m.id||'мод';
+function modOk(m,n){if(m._st&&m._st[n])m._st[n]=0}
+function modFail(m,n,e){console.error(`[mod ${m.id}] ${n}`,e);if(!m)return;const r=MODERR[m.id]||(MODERR[m.id]={n:0,off:false,last:''});r.n++;r.last=`${n}: ${e&&e.message||e}`;
+ const st=m._st||(m._st={});st[n]=(st[n]||0)+1;if(st[n]>=3&&!m.off&&booted)disableMod(m)}
+function disableMod(m){m.off=true;MODERR[m.id].off=true;try{if(m.id&&m.save)modRaw[m.id]=m.save()}catch{}
+ if(capture){capture=null}if(panel&&panel.mod===m)closeSheet();
+ toast(`Мод «${modName(m)}» отключён из-за ошибок`);if(!ui.sheet.classList.contains('hidden'))renderSheet()}
+const MOD_BUDGET=1.0; // ms per frame per mod before its update is halved (only when the frame rate suffers)
+function hook(n,...a){for(const m of MODS)if(m[n]&&!m.off){const t=performance.now();try{m[n](...a);modOk(m,n)}catch(e){modFail(m,n,e)}m._ms+=performance.now()-t}}
+function updMods(dt){for(const m of MODS)if(m.update&&!m.off){let d=dt;if(m.half){m._acc+=dt;if((m._flip=!m._flip))continue;d=m._acc;m._acc=0}
+ const t=performance.now();try{m.update(d);modOk(m,'update')}catch(e){modFail(m,'update',e)}m._ms+=performance.now()-t}}
+function modBudget(frames){if(paused||document.hidden||!frames)return;const target=Math.min(settings.fps,60),slow=pf.fps<target*.9;
+ for(const m of MODS){m.avg=m._ms/frames;m._ms=0;if(m.off)continue;
+  if(!m.half){if(m.avg>MOD_BUDGET&&slow){if(++m._over>=3){m.half=true;m._over=0;m._acc=0;console.warn(`[mod ${m.id}] over budget (${m.avg.toFixed(2)} ms) — update every other frame`)}}else m._over=0}
+  else if(!slow){if(++m._under>=10){m.half=false;m._under=0}}else m._under=0}}
+function filt(n,v,...a){for(const m of MODS){if(m.off)continue;const f=m.filters&&m.filters[n];if(f)try{const r=f(v,...a);if(r!==undefined&&r===r)v=r;modOk(m,'f'+n)}catch(e){modFail(m,'f'+n,e)}}return v}
+function gather(n,...a){const out=[];for(const m of MODS)if(m[n]&&!m.off)try{const r=m[n](...a);if(r&&r.length)out.push(...r);modOk(m,n)}catch(e){modFail(m,n,e)}return out}
 let W=innerWidth,H=innerHeight,DPR=1,Zm=1,S=1,CR=1;
 
 /* ---------- save ---------- */
 const SAVE='aethernfall_save_v40',SAVE_PREV=SAVE+'_prev';
 let lastBackup=0,saveWarned=false,noSave=false,restoredFromPrev=false;
 const validSave=s=>!!(s&&typeof s==='object'&&s.p&&typeof s.p==='object');
-function saveStr(){const mods=Object.assign({},modRaw);for(const m of MODS)if(m.id&&m.save)try{mods[m.id]=m.save()}catch(e){console.error(e)}return JSON.stringify({v:4,zoneId,cycle,qs,mods,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp)}})}
+function saveStr(){const mods=Object.assign({},modRaw),modv=Object.assign({},modvRaw);for(const m of MODS)if(m.id&&m.save&&!m.off)try{mods[m.id]=m.save();modv[m.id]=m.version|0||1}catch(e){modFail(m,'save',e)}return JSON.stringify({v:4,zoneId,cycle,qs,mods,modv,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp)}})}
 // Main slot + a backup slot refreshed at most once a minute from the last good main save.
 function save(){if(noSave)return;const str=saveStr(),now=Date.now();
  if(now-lastBackup>=60000){const cur=store.get(SAVE);if(cur&&cur!==str&&validSave(parse(cur))){store.set(SAVE_PREV,cur);lastBackup=now}}
@@ -118,7 +134,7 @@ function load(){
  if(s.qs)for(const k in qs)if(s.qs[k])qs[k]={s:clamp(s.qs[k].s|0,0,4),c:Math.max(0,s.qs[k].c|0)};
  const p=s.p||{},inv=p.inv||{};
  P.level=clamp(p.level|0||1,1,60);P.xp=Math.max(0,+p.xp||0);P.gold=Math.max(0,p.gold|0);
- P.inv={herb:0,wood:0,ore:0};for(const k in inv)if(/^[a-z_0-9]{1,24}$/i.test(k))P.inv[k]=Math.max(0,inv[k]|0);modRaw=s.mods&&typeof s.mods==='object'?s.mods:{};
+ P.inv={herb:0,wood:0,ore:0};for(const k in inv)if(/^[a-z_0-9]{1,24}$/i.test(k))P.inv[k]=Math.max(0,inv[k]|0);modRaw=s.mods&&typeof s.mods==='object'?s.mods:{};modvRaw=s.modv&&typeof s.modv==='object'?s.modv:{};
  P.pot=p.pot==null?2:clamp(p.pot|0,0,5);P.sword=clamp(p.sword|0,0,5);P.armor=clamp(p.armor|0,0,5);
  P.hp=p.hp>0?Math.min(p.hp,maxHp()):maxHp();
 }
@@ -276,7 +292,7 @@ function uiTick(){
  useTarget=P.dead?null:interactTarget();const label=useTarget?useTarget.label:'';if(uic.use!==label){uic.use=label;ui.use.textContent=label;ui.use.classList.toggle('hidden',!label)}
  const showBoss=boss&&!boss.dead&&boss.st!=='idle'&&boss.st!=='return'&&hyp(boss.x-P.x,boss.y-P.y)<1000;if(uic.boss!==showBoss){uic.boss=showBoss;ui.boss.classList.toggle('hidden',!showBoss);if(showBoss)ui.bossName.textContent=boss.d.n}
  if(showBoss)setBar(ui.bossFill,'bf',boss.hp/boss.max);
- if(settings.perf)setTxt(ui.perf,'perf',`${Math.round(pf.fps)} fps · ${pf.ms.toFixed(1)} ms · ${tierName()}`);
+ if(settings.perf)setTxt(ui.perf,'perf',`${Math.round(pf.fps)} fps · ${pf.ms.toFixed(1)} ms · ${tierName()}`+(MODS.length?'\n'+MODS.map(m=>`${m.id} ${m.off?'off':m.avg.toFixed(2)+(m.half?'½':'')}`).join(' · '):''));
 }
 let hurtT=0;
 function hurtFlash(){ui.hurt.style.opacity='1';hurtT=1;setTimeout(()=>{hurtT=0},180)}
@@ -377,7 +393,7 @@ function spinTick(){let n=0;for(const e of enemies){if(e.dead)continue;const dx=
 function portalOpen(){const st=qcur();return st&&st.k==='portal'}
 function interactTarget(){let best=null,bd=1e9;const c=(o,r,type,label)=>{const d=hyp(P.x-o.x,P.y-o.y);if(d<r&&d<bd){bd=d;best={o,type,label}}};
  c(Z.npc,100,'npc','Говорить');if(portalOpen())c(Z.portal,120,'portal','Войти в портал');for(const n of nodes)if(n.alive)c(n,78,'node',NODE[n.type].label);
- for(const m of MODS)if(m.interact)try{m.interact((o,r,label,act,pri=0)=>{const d=hyp(P.x-o.x,P.y-o.y);if(d<r&&d-pri<bd){bd=d-pri;best={o,type:'mod',label,act}}})}catch(e){console.error(`[mod ${m.id}] interact`,e)}
+ for(const m of MODS)if(m.interact&&!m.off)try{m.interact((o,r,label,act,pri=0)=>{const d=hyp(P.x-o.x,P.y-o.y);if(d<r&&d-pri<bd){bd=d-pri;best={o,type:'mod',label,act}}})}catch(e){modFail(m,'interact',e)}
  return best}
 function interact(){if(paused||transitioning||P.dead)return;const t=interactTarget();if(!t)return;
  if(t.type==='npc')openDialog();
@@ -478,7 +494,7 @@ function updMisc(dt){
   if(k.t>90)pickups.splice(i,1)}
  if(hyp(P.x-camp.fire.x,P.y-camp.fire.y)<900&&rnd()<dt*14)part(camp.fire.x+(rnd()-.5)*10,camp.fire.y,(rnd()-.5)*20,(rnd()-.5)*10,.9+rnd()*.6,2,'fire',true,22,40+rnd()*50)}
 function update(dt){
- time+=dt;readInput();updPlayer(dt);updEnemies(dt);updShots(dt);updMisc(dt);hook('update',dt);
+ time+=dt;readInput();updPlayer(dt);updEnemies(dt);updShots(dt);updMisc(dt);updMods(dt);
  if(saveT>0){saveT-=dt;if(saveT<=0)save()}}
 
 /* ---------- camera & atmosphere ---------- */
@@ -592,7 +608,7 @@ function drawObj(o){switch(o.dk){
  case'tent':blit(sprite(`${zoneId}:tent`,PD.tent,g=>DRAW.tent(g)),o.x,o.y*ISO);break;
  case'fire':drawFireBase();break;
  case'portal':drawPortalBase();break;
- case'mod':ctx.save();try{o.draw(ctx,o)}catch(e){console.error(e)}ctx.restore();ctx.globalAlpha=1;break}}
+ case'mod':{const m=o._m;if(m&&m.off)break;const t=performance.now();ctx.save();try{o.draw(ctx,o);m&&modOk(m,'odraw')}catch(e){m?modFail(m,'odraw',e):console.error(e)}ctx.restore();if(m)m._ms+=performance.now()-t}ctx.globalAlpha=1;break}}
 function drawTele(e){const D=e.d,s=D.s||1,p=1-e.t/e.windT;ctx.save();ctx.translate(e.x,e.y*ISO);ctx.scale(1,ISO);
  const fillA=.1+.18*p,c='255,70,55';
  if(e.atk==='melee'){const R=D.range+e.r*.4+P.r;ctx.fillStyle=`rgba(${c},${fillA})`;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R,e.aim-1.05,e.aim+1.05);ctx.closePath();ctx.fill();ctx.fillStyle=`rgba(${c},.28)`;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,R*p,e.aim-1.05,e.aim+1.05);ctx.closePath();ctx.fill()}
@@ -679,7 +695,7 @@ function render(){
  for(const n of nodes)if(n.alive&&vis(n.x,n.y))dl.push(n);for(const k of pickups)if(vis(k.x,k.y))dl.push(k);for(const e of enemies)if(vis(e.x,e.y))dl.push(e);
  if(vis(Z.npc.x,Z.npc.y)){Z.npc.dk='npc';dl.push(Z.npc)}if(vis(Z.portal.x,Z.portal.y)){Z.portal.dk='portal';dl.push(Z.portal)}
  if(vis(camp.tent.x,camp.tent.y))dl.push(camp.tent);if(vis(camp.fire.x,camp.fire.y))dl.push(camp.fire);
- for(const m of MODS)if(m.draw)try{m.draw(o=>{o.dk='mod';dl.push(o)},vis)}catch(e){console.error(`[mod ${m.id}] draw`,e)}
+ for(const m of MODS)if(m.draw&&!m.off){const t=performance.now();try{m.draw(o=>{o.dk='mod';o._m=m;dl.push(o)},vis);modOk(m,'draw')}catch(e){modFail(m,'draw',e)}m._ms+=performance.now()-t}
  P.dk='player';dl.push(P);
  dl.sort((a,b)=>a.y-b.y);
  for(const o of dl)drawObj(o);
@@ -729,6 +745,7 @@ function setHTML(){const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<b
  <div class="set"><span>Тряска экрана</span>${seg('shake',[[true,'Вкл'],[false,'Выкл']])}</div>
  <div class="set"><span>Счётчик FPS</span>${seg('perf',[[true,'Вкл'],[false,'Выкл']])}</div>
  ${a2hsNeeded()?`<div class="warnline">Safari может стереть прогресс, если не заходить в игру 7 дней. Добавьте её на экран «Домой»: «Поделиться» → «На экран Домой».</div>`:''}
+ ${MODS.length?`<div class="set"><span>Моды</span>${MODS.map(m=>{const r=MODERR[m.id];return`<div class="modrow"><b>${esc(modName(m))}</b><em class="${r&&r.off?'bad':r&&r.n?'warn':'ok'}">${r&&r.off?'отключён до перезапуска':r&&r.n?`ошибок: ${r.n}`:'работает'}${m.half?' · экономит кадры':''}</em>${r&&r.last?`<small>${esc(r.last).slice(0,140)}</small>`:''}</div>`}).join('')}</div>`:''}
  <div class="set"><span>Сохранение</span><button class="wide" id="expBtn">Скопировать код сейва</button><button class="wide" id="impBtn">Вставить код сейва</button></div>
  <div class="set"><button class="wide ${resetArm?'warn':''}" id="resetBtn">${resetArm?'Точно стереть прогресс?':'Начать заново'}</button></div>
  <div class="foot">Aethernfall ${VERSION} · прогресс сохраняется сам${cycle?` · круг ${ROMAN[Math.min(cycle,9)]}`:''}</div>`}
@@ -760,12 +777,25 @@ function a2hsTick(el){if(a2hsT<0)return;a2hsT+=el;if(a2hsT<480)return;
  if(capture||P.dead||transitioning||enemies.some(e=>!e.dead&&e.st!=='idle'&&e.st!=='return')){a2hsT=465;return}
  a2hsT=-1;store.set('aef_a2hs',String(Date.now()));
  showDialog('Совет','Safari может стереть прогресс, если не заходить в игру 7 дней. Нажмите «Поделиться» → «На экран Домой»: игра будет открываться как приложение, и сохранения останутся.',[{label:'Скопировать код сейва',act:exportSave}],'Понятно')}
+/* ---------- new version banner ---------- */
+// Compares the build tag of the running game.js with the one in the live index.html.
+const BUILD_TAG=((document.querySelector('script[src*="game.js"]')||{}).src||'').match(/[?&]v=(\w+)/)?.[1];
+let updShown=false;
+async function checkUpdate(){if(updShown||!BUILD_TAG||navigator.onLine===false||!location.protocol.startsWith('http'))return false;
+ try{const r=await fetch('index.html',{cache:'no-store'});if(!r.ok)return false;const t=(await r.text()).match(/game\.js\?v=(\w+)/);
+  if(t&&t[1]!==BUILD_TAG){showUpdate();return true}}catch{}return false}
+function showUpdate(){if(updShown)return;updShown=true;const el=document.createElement('button');el.id='upd';el.textContent='Доступна новая версия · Обновить';
+ el.addEventListener('click',()=>{save();noSave=true;location.reload()});document.body.appendChild(el)}
+setTimeout(checkUpdate,60e3);setInterval(checkUpdate,15*60e3);
+addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('controllerchange',()=>checkUpdate())}catch{}
 const navEl=document.querySelector('#sheet nav');
-function curTab(){return TABS.find(t=>t.id===tab)}
+const liveTabs=()=>TABS.filter(t=>!(t.mod&&t.mod.off));
+function curTab(){return liveTabs().find(t=>t.id===tab)}
 function renderSheet(){
  if(panel){navEl.innerHTML=`<b class="ptitle">${panel.title||''}</b>`}
- else navEl.innerHTML=TABS.map(t=>`<button data-tab="${t.id}" class="${t.id===tab?'on':''}">${t.label}</button>`).join('');
- let html;try{html=panel?panel.html():tab==='bag'?bagHTML():tab==='set'?setHTML():(curTab()?curTab().html():bagHTML())}catch(e){console.error(e);html='<div class="foot">Ошибка</div>'}
+ else{if(!liveTabs().some(t=>t.id===tab))tab='bag';const bad=Object.values(MODERR).some(r=>r.n);navEl.innerHTML=liveTabs().map(t=>`<button data-tab="${t.id}" class="${t.id===tab?'on':''}">${t.label}${t.id==='set'&&bad?'<i class="dot"></i>':''}</button>`).join('')}
+ let html;try{html=panel?panel.html():tab==='bag'?bagHTML():tab==='set'?setHTML():(curTab()?curTab().html():bagHTML())}catch(e){const o=panel?null:curTab();o&&o.mod?modFail(o.mod,'tab',e):console.error(e);html='<div class="foot">Ошибка</div>'}
  ui.sheetBody.innerHTML=html}
 function openSheet(t){if(transitioning||P.dead)return;panel=null;if(typeof t==='string'&&TABS.some(x=>x.id===t))tab=t;if(!TABS.some(x=>x.id===tab))tab='bag';resetArm=false;renderSheet();ui.sheet.classList.remove('hidden');paused=true;resetJoy();held.attack=false}
 function openPanel(pn){if(transitioning||P.dead)return;panel=pn;resetArm=false;renderSheet();ui.sheet.classList.remove('hidden');ui.sheetBody.scrollTop=0;paused=true;resetJoy();held.attack=false}
@@ -776,7 +806,7 @@ function craft(id){const i=P.inv;
  else if(id==='pot'&&i.herb>=2&&P.pot<5){i.herb-=2;P.pot++;toast('Зелье готово')}else return;
  sfx('quest');save();renderSheet()}
 ui.sheetBody.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- const ct=panel||(tab!=='bag'&&tab!=='set'?curTab():null);if(ct){if(b.disabled)return;let keep;try{keep=ct.click&&ct.click(b,e)}catch(err){console.error(err)}if(keep!==false&&!ui.sheet.classList.contains('hidden'))renderSheet();return}
+ const ct=panel||(tab!=='bag'&&tab!=='set'?curTab():null);if(ct){if(b.disabled)return;let keep;try{keep=ct.click&&ct.click(b,e)}catch(err){ct.mod?modFail(ct.mod,'tab',err):console.error(err)}if(keep!==false&&!ui.sheet.classList.contains('hidden'))renderSheet();return}
  if(b.dataset.c){craft(b.dataset.c);return}
  if(b.id==='resetBtn'){if(!resetArm){resetArm=true;renderSheet();return}noSave=true;store.del(SAVE);store.del(SAVE_PREV);location.reload();return}
  if(b.id==='expBtn'){exportSave();return}
@@ -844,7 +874,7 @@ function loop(now){
   mapAcc+=el;if(mapAcc>.1){mapAcc=0;drawMinimap()}
  }
  pf.n++;pf.work+=performance.now()-t0;
- if(now-pf.t0>=1000){pf.fps=pf.n*1000/(now-pf.t0);pf.ms=pf.work/pf.n;pf.n=0;pf.work=0;pf.t0=now;
+ if(now-pf.t0>=1000){pf.fps=pf.n*1000/(now-pf.t0);pf.ms=pf.work/pf.n;modBudget(pf.n);pf.n=0;pf.work=0;pf.t0=now;
   if(settings.quality==='auto'&&!paused&&!document.hidden){const target=Math.min(settings.fps,60);if(pf.fps<target*.8&&pf.ms>9){if(++pf.bad>=3&&autoTier!=='low'){autoTier=TIERS[TIERS.indexOf(autoTier)-1];pf.bad=0;applyQuality()}}else pf.bad=0}}
 }
 
@@ -864,9 +894,16 @@ const G={
  ZONES,ET,NODE,SK,LOOK,ITEM,GLOW,ISO,TAU,WW,WH,
  clamp,lerp,hyp,rnd,rng,h2,rgba,shade,easeOut,angDiff,
  maxHp,pDmg,armorRed,
- register(m){if(!m||MODS.includes(m))return;MODS.push(m);try{m.init&&m.init(G)}catch(e){console.error(`[mod ${m.id}] init`,e)}if(m.id&&m.load)try{m.load(modRaw[m.id])}catch(e){console.error(`[mod ${m.id}] load`,e)}if(booted){try{m.zone&&m.zone(zoneId);m.ready&&m.ready()}catch(e){console.error(e)}}},
+ register(m){if(!m||MODS.includes(m))return;MODS.push(m);Object.assign(m,{_ms:0,_acc:0,_over:0,_under:0,avg:0});
+  initing=m;try{m.init&&m.init(G)}catch(e){modFail(m,'init',e)}initing=null;
+  if(m.id&&m.load){let d=modRaw[m.id];const from=modvRaw[m.id]|0||1,to=m.version|0||1;
+   if(d!=null&&from<to&&m.migrate)try{d=m.migrate(d,from);modRaw[m.id]=d}catch(e){modFail(m,'migrate',e)}
+   else if(from>to)console.warn(`[mod ${m.id}] save is from a newer version (${from} > ${to})`);
+   try{m.load(d)}catch(e){modFail(m,'load',e)}}
+  if(booted){try{m.zone&&m.zone(zoneId);m.ready&&m.ready()}catch(e){modFail(m,'ready',e)}}},
+ get modErrors(){return MODERR},
  registerItem(kind,def){ITEM[kind]=Object.assign({name:kind,color:'#cccccc'},def)},
- addTab(t){if(TABS.some(x=>x.id===t.id))return;const i=TABS.findIndex(x=>x.id==='set');TABS.splice(i<0?TABS.length:i,0,t)},
+ addTab(t){if(TABS.some(x=>x.id===t.id))return;t.mod=t.mod||initing;const i=TABS.findIndex(x=>x.id==='set');TABS.splice(i<0?TABS.length:i,0,t)},
  openSheet,closeSheet,openPanel,renderSheet,get sheetOpen(){return!ui.sheet.classList.contains('hidden')},
  dialog:showDialog,closeDialog,
  capture(fn){capture=fn||null;if(capture){held.attack=false;resetJoy();keys.clear()}},get captured(){return!!capture},
@@ -886,7 +923,7 @@ const G={
  inPond,roadDist,
 };
 globalThis.AE=G;
-globalThis.__AE={exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4002').catch(()=>{})}catch{}
+globalThis.__AE={checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4003').catch(()=>{})}catch{}
 boot();
 })();

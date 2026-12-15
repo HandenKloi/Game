@@ -23,6 +23,14 @@ node tests/smoke.js http://localhost:8780/ --shots /tmp/shots
 - save safety: the export code decodes, a bad code is rejected, import restores progress and keeps the old one as backup, a corrupted main slot falls back to the backup, "start over" wipes both slots;
 - the home-screen hint stays hidden outside iOS Safari, and in an emulated iOS Safari tab it shows once and the settings show the storage warning.
 
+- mod robustness: a mod save is migrated to a new `version`, a broken mod is disabled after 3 errors while the game keeps running (and shows up in Settings), the "new version" banner appears when `index.html` has a newer build;
+- the service worker precaches the app shell;
+- frame budget: a mod that eats the frame gets its `update` halved and shows in the FPS overlay.
+
 It exits with code 1 if a check fails.
+
+`tests/docs-fresh.sh` builds into `_ci/` and fails if the committed `docs/` differs from it (ignoring the build timestamp), i.e. someone forgot `./build.sh`.
+
+CI (`.github/workflows/ci.yml`) runs all of this on every push.
 
 `selftest.html` (open from the dev server) runs the static checks: files parse, versions agree, every mod is wired into `index.html` and `sw.js`.

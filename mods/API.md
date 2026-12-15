@@ -10,7 +10,7 @@ The core is `game.js`, the engine plus three zones. Content mods live in `mods/<
 ```js
 (()=>{'use strict';
 const G=globalThis.AE; if(!G) return;
-const M={id:'economy', /* hooks below */};
+const M={id:'economy', name:'Торговля и ремесло', version:1, /* hooks below */};
 G.register(M);
 })();
 ```
@@ -38,6 +38,17 @@ G.register(M);
   - Prefer sprites to complex paths for anything static.
   - Keep at most around 40 extra animated actors per zone.
 
+## Identity, save versions, errors and frame budget
+
+- `id` (required) — key of the mod's data in the save (`mods[id]`).
+- `name` — shown to the player in Settings → «Моды» and in error toasts. Defaults to `id`.
+- `version` (integer, default 1) — version of the format your `save()` returns. The core stores it in `modv[id]` next to the save.
+  Raise it when the format changes and add `migrate(data, fromVersion)` → new data; it runs before `load()` when the stored version is lower.
+  A save from a newer version is passed to `load()` as is (with a console warning), so `load()` must still validate its input.
+- **Errors:** every hook, filter, tab and world-object `draw` call is wrapped. Failures are counted in `AE.modErrors[id]` (`{n, off, last}`) and shown in Settings.
+  Three failures in a row of the same hook disable the mod until the next launch: its hooks, filters, tabs and objects stop, its data is snapshotted and kept in the save.
+- **Frame budget:** the core times each mod's hooks (`m.avg`, ms per frame; visible in the FPS overlay). If a mod stays above 1 ms per frame for 3 s while the frame rate is below 90% of the target, its `update(dt)` runs every other step with the summed `dt` until the frame rate recovers for 10 s. Keep `update` framerate-independent.
+
 ## Hooks (all optional methods on your mod object)
 
 | hook | when |
@@ -45,6 +56,7 @@ G.register(M);
 | `init(G)` | once, on register |
 | `load(data)` | once, after init, with whatever your `save()` returned last session (or `undefined`) |
 | `save()` → JSON-able | whenever the core saves |
+| `migrate(data, from)` → data | before `load`, when the saved `version` is lower than the mod's |
 | `zone(zoneId)` | after every zone (re)generation, including the first. Spawn your per-zone objects here. Colliders must be re-added here |
 | `ready()` | once, after the first zone is built |
 | `update(dt)` | each fixed step while not paused (dt ≈ 1/60) |
@@ -127,6 +139,8 @@ Base items: `herb wood ore` (core). `gold` and `pot` are special.
 
 ## Testing
 
-Serve the repo root with `python3 -m http.server <port>` and drive it with Playwright, which is installed globally (`require('playwright')`). Debug helpers live on `globalThis.__AE`: `go(zoneId)`, `tp(x,y)`, `P`, `setStep(n)`, `advance()`, `travel()`. Clear the save first with `localStorage.clear()`.
+Serve the repo root with `python3 -m http.server <port>` and drive it with Playwright, which is installed globally (`require('playwright')`). Debug helpers live on `globalThis.__AE`: `go(zoneId)`, `tp(x,y)`, `P`, `setStep(n)`, `advance()`, `travel()`, `exportCode()`, `checkUpdate()`. Clear the save first with `localStorage.clear()`.
+
+The repo's own end-to-end test is `tests/smoke.js` (see `tests/README.md`); run it against the dev tree and the `docs/` build before shipping a mod.
 
 The game must show zero console errors.
