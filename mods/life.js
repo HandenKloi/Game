@@ -3,7 +3,7 @@
 const G=globalThis.AE;if(!G)return;
 const TAU=Math.PI*2,ISO=G.ISO,WW=G.WW,WH=G.WH,{clamp,lerp,hyp,rnd}=G;
 const DAY=360,CHEST_CD=20*60*1000,SHRINE_CD=5*60*1000,BUFF_T=120;
-const FONT='600 11px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif';
+const FONT='600 12.5px -apple-system,system-ui,"Segoe UI",Roboto,sans-serif';
 const mc=document.createElement('canvas').getContext('2d');mc.font=FONT;
 const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const pick=a=>a[rnd()*a.length|0];
@@ -394,7 +394,7 @@ function lockInput(kind){if(!lock)return;if(kind==='cancel'||kind==='dodge'){end
  if(d<=lock.w/2+.05){lock.hits++;lock.fl=.3;lock.fc='#e8c27a';G.sfx('spark');if(lock.hits>=3){const o=lock.o;endLock(1);openChest(o);return}lock.spd*=1.25;lock.dir=-lock.dir;lock.w*=.9;newArc()}
  else{lock.miss++;lock.fl=.3;lock.fc='#e0605e';G.sfx('deny');if(lock.miss>=3){const o=lock.o;endLock(0);o.lockT=G.time+10;G.toast('Отмычка сломалась');}}}
 function endLock(){G.capture(null);lock=null}
-function drawLock(c,Wd,Hd){const L=lock,cx=Wd/2,cy=Hd*.46,R=Math.min(58,Hd*.16);
+function drawLock(c,Wd,Hd){const L=lock,cx=Wd/2,cy=Hd*.56,R=Math.min(56,Hd*.15);
  c.fillStyle='rgba(4,6,8,.5)';c.fillRect(0,0,Wd,Hd);
  c.fillStyle='rgba(9,13,15,.82)';rrect(c,cx-R-44,cy-R-48,(R+44)*2,(R+48)*2+26,18);c.fill();c.strokeStyle='rgba(255,255,255,.1)';c.lineWidth=1;c.stroke();
  c.textAlign='center';c.fillStyle='#e8c27a';c.font='700 15px -apple-system,system-ui,sans-serif';c.fillText('Взлом замка',cx,cy-R-24);
@@ -481,7 +481,7 @@ M.emissive=(c,vis)=>{const t=G.time;
  // speech bubbles and notes: normal blending, drawn after the light map so they stay readable at night
  c.save();c.globalCompositeOperation='source-over';c.font=FONT;c.textAlign='center';c.textBaseline='middle';
  for(const n of NOTES){if(n.t<=0||!vis(n.x,n.y))continue;const x=n.x,y=n.y*ISO-n.z;c.globalAlpha=Math.min(1,n.t/n.m*2)*.85;c.fillStyle='#f0e6c8';c.beginPath();c.ellipse(x,y,2.6,1.9,-.4,0,TAU);c.fill();c.fillRect(x+1.6,y-8,1.1,8);if(n.c)c.fillRect(x+1.6,y-8,4,1.4)}
- const bub=o=>{if(o.bubT<=0||!vis(o.x,o.y))return;const a=Math.min(1,o.bubT*3,(o.bubM-o.bubT)*6);const w=o.bubW+12,h=17,x=o.x,y=(o.sitting?o.y+9/ISO:o.y)*ISO-o.hb-(o.z||0)-(o.sitting?0:0)-14;c.globalAlpha=a;c.fillStyle='rgba(14,17,19,.8)';rrect(c,x-w/2,y-h/2,w,h,7);c.fill();c.beginPath();c.moveTo(x-4,y+h/2-.5);c.lineTo(x,y+h/2+4.5);c.lineTo(x+4,y+h/2-.5);c.fill();c.fillStyle='#efe6cf';c.fillText(o.bubTx,x,y+.5)};
+ const bub=o=>{if(o.bubT<=0||!vis(o.x,o.y))return;const a=Math.min(1,o.bubT*3,(o.bubM-o.bubT)*6);const w=o.bubW+14,h=19,x=o.x,y=(o.sitting?o.y+9/ISO:o.y)*ISO-o.hb-(o.z||0)-(o.sitting?0:0)-14;c.globalAlpha=a;c.fillStyle='rgba(14,17,19,.8)';rrect(c,x-w/2,y-h/2,w,h,7);c.fill();c.beginPath();c.moveTo(x-4,y+h/2-.5);c.lineTo(x,y+h/2+4.5);c.lineTo(x+4,y+h/2-.5);c.fill();c.fillStyle='#efe6cf';c.fillText(o.bubTx,x,y+.5)};
  for(const v of V)bub(v);for(const a of A)if(a.st!=='gone')bub(a);
  c.restore()};
 M.overlay=(c,Wd,Hd)=>{
