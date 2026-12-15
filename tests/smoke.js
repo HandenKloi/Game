@@ -29,7 +29,7 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   await p.evaluate(()=>{for(let i=0;i<1800;i++)__AE.update(1/60);__AE.render()}); // 30 s of game time
   // useTarget refreshes on the UI tick, so let real frames run after each teleport
   const spots=await p.evaluate(()=>{const C=AE.Z.camp,s=Math.sign(AE.Z.npc.x-C.x);
-   return{board:[C.x+s*20,C.y-130],gambler:[C.x+s*125,C.y+165]}});
+   return{board:[C.x+s*20,C.y-146],gambler:[C.x+s*125,C.y+147]} // stand almost on the spot: priority beats a villager only when we are that close});
   const camp={};
   const want={board:'Задания',gambler:'Сыграть в кости'};
   // villagers wander through the camp and can be nearer than the target, so retry a few times
