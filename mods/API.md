@@ -150,6 +150,7 @@ Props are cleared within 240 px of the camp. Reserved spots:
 - **fun:** `fish_perch fish_trout fish_pike fish_eel fish_gold fish_ember`, and `map` (treasure map).
 - **life:** `meat`.
 - **hero:** `essence` (from salvaged gear). Gear itself lives in the hero mod's own save, not in `P.inv`.
+- **story:** `aeth_mistwood aeth_stonevale aeth_ashfield aeth_frostpass` (shards of Aethern, one per zone boss, no price).
 - **quests:** none (rewards gold, xp, potions and base items, plus other mods' items if `G.ITEM[k]` exists).
 
 Base items: `herb wood ore` (core). `gold` and `pot` are special.

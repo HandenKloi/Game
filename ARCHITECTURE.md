@@ -279,3 +279,13 @@ Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms 
 - **Floor 3** ends with a guardian (`lich`, `warden`, `exec`, `ilich`), wired as `boss` for the boss bar and music, with summons on enrage from `ET.summon`. Killing it adds a clear to `dgs[zone]` (saved), opens a big chest and an exit circle. Each clear adds 12% to enemy strength and rewards (max +60%).
 - **Mods** below ground: see API.md "Dungeons and your mod". Hero (`dungeon:true`) drops gear from chests; economy keeps buff timers (`['update','overlay']`); fun gives two new trophies. Elite auras and name tags moved from the quests mod to the core so they work below too.
 - **Cost:** headless, a dungeon frame renders in ~7 ms against ~11.6 ms on the surface (fewer, cheaper sprites); update ~0.04 ms.
+
+## Story and codex: the story mod (4.7.0)
+- **One mod, `mods/story.js`**, built only on the public API: `kill`, `npcChoices`, `interact`, `draw`, `emissive`, `lights`, `minimap`, `zone`, `ready`, `die`, plus `addTab('codex')` and four registered items. No core changes.
+- **Saga.** A prologue at the start, then a chapter for each zone boss. The first kill of a zone boss on the surface (`e.boss && !G.dungeon && BOSS[zone] === e.type`) gives `aeth_<zone>` and queues a two-page «Видение» dialog. The dialog waits while the game is paused or the sheet is open, so it never stacks on another dialog. Chapter V opens with all four shards. Kills in later cycles only toast.
+- **Conversations.** «Расспросить…» is added to each main NPC's dialog. Topics are data (`TALK`), some gated on the shard count, some with two replies. A dot marks topics not read yet; reads are saved per topic.
+- **Echoes.** Two per zone, placed from `Z.seed` (≥520 px from camp, ≥600 px apart, `freeSpot`), with a collider. Drawn as a cached cairn sprite per zone plus a live floating crystal; glow and particles in the emissive pass; a minimap dot within 700 px until touched.
+- **Codex tab** with four segments: saga (shards bar), people (met or not), bestiary (19 creatures, lore, a tactic checked against `ET` attacks, kill count; unknown ones collapsed to one line), echoes.
+- **Save:** `{sh, ch, t, k, e, seenAt}`; all counters are coerced to integers on load.
+- **Cost:** ~0.02 ms of update per frame in the perf overlay.
+

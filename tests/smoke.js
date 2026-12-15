@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 const args=process.argv.slice(2);
 const base=args.find(a=>a.startsWith('http'))||'http://localhost:8780/';
 const shots=args.includes('--shots')?args[args.indexOf('--shots')+1]:null;
-const EXPECT={items:23,tabs:6,mods:['economy','quests','life','fun','hero']};
+const EXPECT={items:27,tabs:7,mods:['economy','quests','life','fun','hero','story']};
 const ZONES=['mistwood','stonevale','ashfield','frostpass'];
 let fails=0;const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg);if(!ok)fails++};
 
@@ -72,7 +72,7 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   check(await p.isVisible('#impText'),`${tag}: bad code rejected, panel stays open`);
   await p.fill('#impText',code);await Promise.all([p.waitForEvent('load'),p.click('[data-x="imp"]')]);await boot();
   const imp=await p.evaluate(()=>({gold:__AE.P.gold,prev:JSON.parse(localStorage.getItem('aethernfall_save_v40_prev')||'{}').p?.gold,mods:Object.keys(JSON.parse(localStorage.getItem('aethernfall_save_v40')).mods||{})}));
-  check(imp.gold===321&&imp.prev===777&&imp.mods.length===5,`${tag}: import restores progress, old one kept as backup ${JSON.stringify(imp)}`);
+  check(imp.gold===321&&imp.prev===777&&imp.mods.length===6,`${tag}: import restores progress, old one kept as backup ${JSON.stringify(imp)}`);
   // leave the game first: its pagehide handler saves, which would overwrite the corruption
   await p.goto(new URL('manifest.json',base).href);
   const backupGold=await p.evaluate(()=>{localStorage.setItem('aethernfall_save_v40','{');return JSON.parse(localStorage.getItem('aethernfall_save_v40_prev')).p.gold});
@@ -261,6 +261,31 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const dd=await p.evaluate(()=>({dg:!!AE.dungeon,dead:AE.P.dead,camp:Math.round(Math.hypot(AE.P.x-AE.Z.camp.x,AE.P.y-AE.Z.camp.y))}));
  check(!dd.dg&&!dd.dead&&dd.camp<150,`dungeon: dying below wakes you at the camp fire ${JSON.stringify(dd)}`);
  check(!errs.length,`dungeon: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // story mod: shards from bosses, visions, conversations, echoes, codex, save
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=mistwood',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const S="__AE.mods.find(m=>m.id==='story').dbg";
+ const ec=await p.evaluate(S=>{const d=eval(S),C=AE.Z.camp,o=d.echoes[0];__AE.tp(o.x-40,o.y+30);return{n:d.echoes.length,far:Math.min(...d.echoes.map(e=>Math.hypot(e.x-C.x,e.y-C.y)))|0}},S);
+ await p.waitForTimeout(700);const lab=await p.evaluate(()=>AE.useTarget&&AE.useTarget.label);
+ check(ec.n===2&&ec.far>=500&&lab==='Коснуться отголоска',`story: two echoes per zone away from camp, the use button reaches them ${JSON.stringify({...ec,lab})}`);
+ const et=await p.evaluate(S=>{const d=eval(S),xp=AE.P.xp,l=AE.P.level;d.touchEcho(d.echoes[0]);const t=document.getElementById('dlgText').textContent;AE.closeDialog();return{t:t.length,xp:AE.P.xp>xp||AE.P.level>l,e:Object.keys(d.S.e).length}},S);
+ check(et.t>40&&et.xp&&et.e===1,`story: touching an echo shows a memory, gives xp and records it ${JSON.stringify(et)}`);
+ const bk=await p.evaluate(S=>{const d=eval(S),P=AE.P;const e=AE.spawnEnemy('alpha',P.x+260,P.y,'t_story');e.boss=true;e.hp=1;AE.hitEnemy(e,999,0,0,false,'swing1');for(let i=0;i<3;i++)__AE.update(1/60);return{dead:e.dead,sh:d.shards(),item:AE.has('aeth_mistwood'),ch:!!d.S.ch.mistwood}},S);
+ await p.waitForTimeout(1900);const vis=await p.evaluate(()=>({open:AE.paused,name:document.getElementById('dlgName').textContent}));
+ check(bk.dead&&bk.sh===1&&bk.item&&bk.ch&&vis.name==='Видение',`story: a zone boss drops its shard, opens a chapter and shows a vision ${JSON.stringify({...bk,...vis})}`);
+ await p.evaluate(()=>AE.closeDialog());
+ const tk=await p.evaluate(S=>{const d=eval(S);const m=__AE.mods.find(m=>m.id==='story');const ch=m.npcChoices('mistwood');ch[0].act();const q=[...document.querySelectorAll('#dlgChoices button')].map(b=>b.textContent);
+  document.querySelectorAll('#dlgChoices button')[1].click();const a=document.getElementById('dlgText').textContent,r=[...document.querySelectorAll('#dlgChoices button')].map(b=>b.textContent);AE.closeDialog();return{l:ch[0].label,q:q.length,shardTopic:q.some(x=>/Осколок/.test(x)),a:a.length,r:r.length,read:Object.keys(d.S.t).length}},S);
+ check(tk.l==='Расспросить…'&&tk.q===5&&tk.shardTopic&&tk.a>60&&tk.r===2&&tk.read===1,`story: the NPC has topics (one opens with a shard) and answers with replies ${JSON.stringify(tk)}`);
+ await p.evaluate(()=>AE.openSheet('codex'));await p.waitForTimeout(200);
+ const cx={};for(const k of ['saga','who','beast','echo']){await p.click(`[data-a=cat][data-k=${k}]`);await p.waitForTimeout(120);
+  cx[k]=await p.evaluate(()=>{const s=document.querySelector('#sheet .body')||document.querySelector('#sheet');return{ch:document.querySelectorAll('.st-ch:not(.st-lock)').length,on:document.querySelectorAll('.st-b:not(.st-lock),.st-p:not(.st-lock)').length,ovf:Math.max(0,document.documentElement.scrollWidth-innerWidth)}})}
+ check(cx.saga.ch===2&&cx.who.on>=1&&cx.beast.on>=1&&cx.echo.on===1&&!cx.saga.ovf&&!cx.beast.ovf,`story: the codex shows the prologue and chapter, people, beasts and echoes ${JSON.stringify(cx)}`);
+ const sv=await p.evaluate(()=>{AE.saveNow();const s=JSON.parse(localStorage.getItem('aethernfall_try_mistwood')).mods.story;return{sh:s.sh.mistwood,ch:Object.keys(s.ch).length,e:Object.keys(s.e).length,k:s.k.alpha}});
+ check(sv.sh===1&&sv.ch===2&&sv.e===1&&sv.k===1,`story: shards, chapters, echoes and kills are saved ${JSON.stringify(sv)}`);
+ check(!errs.length,`story: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
  const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();
