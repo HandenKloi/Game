@@ -25,7 +25,7 @@ G.register(M);
   - `G.LOOK` has presets: `raider`, `archer`, `brute`, `player`.
   - Use a `weaponAngle` of about `.9` when idle.
 - **`G.shadowC(rx,ry,alpha)`.** Draws an ellipse shadow at the current origin.
-- **`G.sprite(key, {w,h,ax,ay}, g=>draw(g))`.** Returns a cached prerendered sprite. `ax/ay` is the anchor, i.e. the feet.
+- **`G.sprite(key, {w,h,ax,ay}, g=>draw(g), fin?)`.** Returns a cached prerendered sprite. `ax/ay` is the anchor, i.e. the feet. Pass `fin=2` to give art that bakes its own shadow the same outline, soft light and ambient occlusion as core props (done once at cache time; skipped on the low quality tier).
   - Draw it with `G.blit(spr, x, y*ISO, scale)`.
   - Prefix keys with your mod id and `G.zoneId`.
   - The cache is cleared on zone change and resize, so call `sprite()` every frame; it is cheap.

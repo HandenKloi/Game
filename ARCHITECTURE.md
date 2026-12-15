@@ -228,3 +228,13 @@ node tests/smoke.js http://localhost:8780/
 node tests/smoke.js http://localhost:8781/
 ```
 Плюс `selftest.html` на dev-сервере для статических проверок. Подробнее — в [`tests/README.md`](tests/README.md).
+
+## Graphics layer (4.3.0)
+All of it is cheap by construction: the heavy work happens once (sprite cache, ground chunks) or at quarter resolution (the light map).
+- **Sprites** (`sprite(..., fin)` + `finishSprite`): outline, top-left light and base ambient occlusion are baked at cache time; baked shadows are kept apart so they are not outlined (`fin=1` for `shadowE`, `fin=2` separates by alpha for mods). Off on the `low` tier (`QUAL.fin`).
+- **Ground** (`paintGround`): second macro colour layer, road-edge pebbles and tufts, water foam, lava rim.
+- **Light map** (`renderLights` → `lightFinish`): per-zone vignette multiplied in and light shafts in Mistwood added in, both free at full resolution. Characters' shadows lean away from the campfire (`shadowC`).
+- **Bloom** (`bloom`): 1/7-resolution copy of the frame, squared twice (`multiply`) to keep only the bright parts, added back with `lighter`. High tier only (`QUAL.bloom`).
+- **Characters** (`humanoid`): gradient tunic, outlines, head highlight, idle cloak sway. **Effects**: dust when running/dodging, hit rings and metal sparks, gradient sword trail.
+- **Loading screen** (`assets/splash.webp`) and the app icons come from an AI image generator (Higgsfield `z_image`); world art stays procedural to keep one style.
+Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms ×1, boot 53 ms; frame cost +~4 ms mid, +~9 ms high in software rendering. Real GPU numbers need a phone recording.

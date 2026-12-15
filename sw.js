@@ -1,7 +1,7 @@
-const CACHE_NAME='aethernfall-v4006';
-const CORE=['./','./index.html','./style.css?v=4006','./game.js?v=4006','./manifest.json?v=4006','./mods/economy.js?v=4006','./mods/quests.js?v=4006','./mods/life.js?v=4006','./mods/fun.js?v=4006',
+const CACHE_NAME='aethernfall-v4007';
+const CORE=['./','./index.html','./style.css?v=4007','./game.js?v=4007','./manifest.json?v=4007','./mods/economy.js?v=4007','./mods/quests.js?v=4007','./mods/life.js?v=4007','./mods/fun.js?v=4007',
  './assets/textures/grass.png','./assets/textures/dirt.png','./assets/textures/stone.png','./assets/textures/water.png',
- './assets/icon-192.png','./assets/icon-512.png'];
+ './assets/icon-192.png','./assets/icon-512.png','./assets/apple-touch-icon.png','./assets/splash.webp'];
 
 self.addEventListener('install',event=>{
 // If precaching fails the install fails too: the previous worker and its cache stay in charge

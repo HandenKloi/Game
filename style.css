@@ -110,8 +110,10 @@ nav{overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav
 @keyframes title{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1;transform:none}100%{opacity:0}}
 #fade{position:fixed;inset:0;background:#050807;opacity:0;pointer-events:none;transition:opacity .45s;z-index:30}
 #fade.on{opacity:1}
-#loading{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1210;transition:opacity .4s}
-#loading>b{font-size:28px;font-weight:300;letter-spacing:.04em}
+#loading{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding-bottom:calc(14vh + var(--sb));background:#0b1210 url(assets/splash.webp) center/cover no-repeat;transition:opacity .4s}
+#loading:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,12,10,.15) 0,rgba(6,12,10,0) 35%,rgba(6,12,10,.75) 100%)}
+#loading>*{position:relative}
+#loading>b{font-size:32px;font-weight:300;letter-spacing:.06em;text-shadow:0 2px 18px rgba(0,0,0,.8)}
 #loading i{display:block;width:160px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
 #loading i b{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
 #loading.done{opacity:0;pointer-events:none}

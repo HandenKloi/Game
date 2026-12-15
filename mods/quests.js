@@ -211,7 +211,7 @@ function boardSprite(n){const ash=G.zoneId==='ashfield';
    g.fillStyle='rgba(70,48,28,.55)';for(let i=0;i<4;i++)g.fillRect(-7,6+i*4.5,i===3?8:14,1.3);g.fillStyle='#b8463a';g.beginPath();g.arc(0,2.5,2.2,0,TAU);g.fill();g.restore()}
   if(!n){g.fillStyle='rgba(220,205,170,.6)';g.save();g.translate(-4,-76);g.rotate(.2);g.fillRect(-5,0,9,5);g.restore();g.fillStyle='#8a3a30';g.beginPath();g.arc(-4,-75,1.8,0,TAU);g.fill()}
   g.strokeStyle='#1e1612';g.lineWidth=1.2;g.beginPath();g.moveTo(50,-86);g.lineTo(50,-74);g.stroke();
-  g.fillStyle='#2e2620';g.fillRect(45,-75,10,3);g.fillRect(45,-62,10,3);g.fillStyle='#ffcf7a';g.fillRect(46.5,-72,7,10);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(47.5,-71,1.6,8)})}
+  g.fillStyle='#2e2620';g.fillRect(45,-75,10,3);g.fillRect(45,-62,10,3);g.fillStyle='#ffcf7a';g.fillRect(46.5,-72,7,10);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(47.5,-71,1.6,8)},2)}
 function drawBoard(ctx,o){const n=board(G.zoneId).offers.length;G.blit(boardSprite(n),o.x,o.y*G.ISO)}
 function drawNpc(ctx,o){const P=G.P,d=Math.hypot(P.x-o.x,P.y-o.y);if(d<300)o.face=P.x>o.x?1:-1;G.humanoid(o,LOOKS[o.z],o.z==='stonevale'?1.25:.9)}
 function drawStoryObj(ctx,o){const ISO=G.ISO,t=G.time;

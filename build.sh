@@ -31,7 +31,7 @@ $ESB style.css --minify --target=safari15 --log-level=warning --outfile="$OUT/st
 cp index.html manifest.json sw.js "$OUT/"
 sed -i '/src="mods\//d' "$OUT/index.html"
 sed -i "s#'./mods/[a-z]*\.js?v=$DEV',##g" "$OUT/sw.js"
-cp assets/icon-192.png assets/icon-512.png "$OUT/assets/"
+cp assets/icon-192.png assets/icon-512.png assets/apple-touch-icon.png assets/splash.webp "$OUT/assets/"
 for t in grass dirt stone water; do cp "assets/textures/$t.png" "$OUT/assets/textures/"; done
 
 # Stamp the build id everywhere the dev tag is used (query strings + SW cache name).

@@ -149,7 +149,7 @@ declare namespace AE {
     shake(v: number): void;
     humanoid(o: Point & { face: number; moving: boolean; phase: number; flash: number }, look: any, weaponAngle?: number): void;
     shadowC(rx: number, ry: number, alpha?: number): void;
-    sprite(key: string, d: { w: number; h: number; ax: number; ay: number }, draw: (g: Ctx) => void): any;
+    sprite(key: string, d: { w: number; h: number; ax: number; ay: number }, draw: (g: Ctx) => void, fin?: 1 | 2): any;
     blit(s: any, x: number, y: number, k?: number): void;
 
     // progress and inventory ('gold' and 'pot' work everywhere a kind is taken)

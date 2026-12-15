@@ -354,7 +354,7 @@ const M={id:'economy',name:'Торговля и ремесло',version:1,
   gold:v=>{const m=fxSum('gold');if(!m)return v;const x=v*(1+m),f=Math.floor(x);return f+(G.rnd()<x-f?1:0)}
  }
 };
-const stallObj={x:0,y:0,draw(ctx){const s=G.sprite(`economy:${G.zoneId}:stall:${st.s}`,{w:230,h:178,ax:115,ay:148},g=>drawStall(g,st.s));G.blit(s,st.x,st.y*G.ISO)}};
+const stallObj={x:0,y:0,draw(ctx){const s=G.sprite(`economy:${G.zoneId}:stall:${st.s}`,{w:230,h:178,ax:115,ay:148},g=>drawStall(g,st.s),2);G.blit(s,st.x,st.y*G.ISO)}};
 const traderObj={x:0,y:0,draw(ctx){const I=G.ISO;
  if(G.useTarget&&G.useTarget.o===tr){ctx.strokeStyle=G.rgba('#e8c27a',.55+Math.sin(G.time*6)*.25);ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(tr.x,tr.y*I,24,9,0,0,TAU);ctx.stroke()}
  G.humanoid(tr,LOOK,.9);

@@ -325,7 +325,7 @@ function stoneSprite(){const Z=G.Z;return G.sprite(`fun:${G.zoneId}:stone`,{w:90
  g.beginPath();g.moveTo(-16,-5);g.lineTo(-19,-62);g.lineTo(-10,-86);g.lineTo(5,-92);g.lineTo(17,-72);g.lineTo(16,-5);g.quadraticCurveTo(0,1,-16,-5);g.fill();
  g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.moveTo(-19,-62);g.lineTo(-10,-86);g.lineTo(-4,-88);g.lineTo(-8,-6);g.lineTo(-16,-5);g.closePath();g.fill();
  g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=2;g.beginPath();g.arc(0,-50,9,0,TAU);g.stroke();g.beginPath();g.moveTo(0,-70);g.lineTo(0,-62);g.moveTo(-6,-33);g.lineTo(6,-33);g.moveTo(-4,-27);g.lineTo(4,-27);g.stroke();
- g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=1.2;g.beginPath();g.moveTo(10,-80);g.lineTo(6,-70);g.lineTo(9,-62);g.stroke()})}
+ g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=1.2;g.beginPath();g.moveTo(10,-80);g.lineTo(6,-70);g.lineTo(9,-62);g.stroke()},2)}
 function drawStone(c){const x=stone.x,y=stone.y*ISO;G.blit(stoneSprite(),x,y,1);const tr=tier(S.trial[G.zoneId]|0);
  if(tr){const my=y-104+Math.sin(G.time*2)*2;c.fillStyle='rgba(0,0,0,.35)';c.beginPath();c.arc(x,my+1,6,0,TAU);c.fill();c.fillStyle=MEDAL_C[tr];c.beginPath();c.arc(x,my,5.5,0,TAU);c.fill();c.fillStyle='rgba(255,255,255,.5)';c.fillRect(x-2,my-3,2,2)}
  if(G.useTarget&&G.useTarget.o===stone){c.strokeStyle=`rgba(232,194,122,${.55+Math.sin(G.time*6)*.25})`;c.lineWidth=2;c.beginPath();c.ellipse(x,y,38,13,0,0,TAU);c.stroke()}}

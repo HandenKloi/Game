@@ -140,7 +140,7 @@ const ART={
    if(work==='anvil'){g.fillStyle='#2a2628';g.fillRect(-9,-24,18,7);g.beginPath();g.moveTo(9,-24);g.lineTo(18,-22);g.lineTo(9,-19);g.fill();g.fillStyle='#4a4648';g.fillRect(-9,-24,18,2);g.fillStyle='#3a3032';g.fillRect(-4,-17,8,4)}
    else{for(const[x,y]of[[22,-3],[26,-9],[30,-3]]){g.fillStyle='#6a4a30';rrect(g,x-12,y-4,22,8,4);g.fill();g.fillStyle='#c99c66';g.beginPath();g.ellipse(x+10,y,2.6,4,0,0,TAU);g.fill()}g.fillStyle='#c99c66';g.fillRect(-16,-2,6,3);g.fillRect(12,2,5,2)}}}
 };
-const sprOf=o=>G.sprite(o.key,SD[o.art],g=>ART[o.art](g,o.arg));
+const sprOf=o=>G.sprite(o.key,SD[o.art],g=>ART[o.art](g,o.arg),2);
 
 /* ---------- static objects ---------- */
 function drawStatic(c,o){G.blit(sprOf(o),o.x,o.y*ISO)}
