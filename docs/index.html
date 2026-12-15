@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1210">
+<title>Aethernfall</title>
+<meta name="claude:search" content="Aethernfall — мобильная 2.5D экшен-RPG в браузере. Странник Ари проходит туманный лес, каменную долину и пепельные поля: сражается с волками, налётчиками, големами и бесами, уклоняется от телеграфированных атак, побеждает боссов, собирает травы, древесину и руду и куёт снаряжение. Управление плавающим джойстиком и кнопками атаки, уклона, навыков и зелья; минималистичный интерфейс и атмосферное освещение. Фэнтези action RPG в духе изометрических слэшеров.">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Aethernfall">
+<link rel="manifest" href="manifest.json?v=2612151158">
+<link rel="stylesheet" href="style.css?v=2612151158">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+<div id="hurt"></div>
+
+<div id="hud">
+  <div id="lvl">1</div>
+  <div class="bars"><i id="hp"><b></b></i><i id="st"><b></b></i><i id="xp"><b></b></i></div>
+</div>
+<div id="perf" class="hidden"></div>
+
+<div id="top">
+  <div id="obj"><span id="objText"></span></div>
+  <div id="boss" class="hidden"><span id="bossName"></span><i><b id="bossFill"></b></i></div>
+  <div id="toasts"></div>
+</div>
+
+<div id="corner">
+  <button id="menuBtn" class="round" aria-label="Меню"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  <div id="mapWrap"><canvas id="minimap" width="192" height="192"></canvas></div>
+</div>
+
+<div id="joy"><div id="knob"></div></div>
+
+<div id="pad">
+  <button id="use" class="hidden"></button>
+  <button class="btn atk" data-a="attack" aria-label="Атака"><svg viewBox="0 0 24 24"><path d="M19 4 8.5 14.5M19 4h-4.5M19 4v4.5M6 12.5l5.5 5.5M4.5 19.5 8 16"/></svg></button>
+  <button class="btn dodge" data-a="dodge" aria-label="Уклон"><svg viewBox="0 0 24 24"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></svg></button>
+  <button class="btn sk s1" data-a="s1" aria-label="Вихрь"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M19.5 4v4.5H15"/></svg><em></em></button>
+  <button class="btn sk s2" data-a="s2" aria-label="Искра"><svg viewBox="0 0 24 24"><path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/></svg><em></em></button>
+  <button class="btn sk pot" data-a="pot" aria-label="Зелье"><svg viewBox="0 0 24 24"><path d="M9.5 3h5M10.5 3v5.5L5.6 17a2 2 0 0 0 1.7 3h9.4a2 2 0 0 0 1.7-3l-4.9-8.5V3M7.6 14.5h8.8"/></svg><em id="potN">0</em></button>
+</div>
+
+<div id="sheet" class="hidden">
+  <div class="card">
+    <div class="sheetHead">
+      <nav><button data-tab="bag" class="on">Сумка</button><button data-tab="set">Настройки</button></nav>
+      <button id="sheetClose" class="round" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<div id="dialog" class="hidden">
+  <div class="card"><b id="dlgName"></b><p id="dlgText"></p><button id="dlgOk">В путь</button></div>
+</div>
+
+<div id="title" class="hidden"><b id="titleBig"></b><small id="titleSmall"></small></div>
+<div id="fade"></div>
+<div id="loading"><b>Aethernfall</b><i><b id="loadFill"></b></i></div>
+
+<script src="game.js?v=2612151158" defer></script>
+</body>
+</html>

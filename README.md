@@ -23,3 +23,12 @@
 - Прогресс: `localStorage` (`aethernfall_save_v40`), прогресс 3.x переносится автоматически.
 
 Для GitHub Pages загрузите корень репозитория вместе с `assets/`.
+
+## Сборка и деплой
+
+```bash
+./build.sh   # минифицированная сборка в docs/ (Safari 15+), свежий cache-bust для PWA
+```
+
+Хостинг — GitHub Pages: Settings → Pages → Deploy from a branch → `claude/great-bohr-fuanlm` / `/docs`.
+На iPhone: открыть в Safari → «Поделиться» → «На экран Домой» — игра запускается на весь экран без панелей браузера.
