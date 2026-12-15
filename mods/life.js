@@ -24,13 +24,13 @@ const KF=[[0,.45,1],[.06,0,.15],[.48,0,0],[.53,.3,1],[.6,1,.2],[.64,1,0],[.92,1,
 function dayCurve(t){for(let i=1;i<KF.length;i++){const b=KF[i];if(t<=b[0]){const a=KF[i-1],k=sm((t-a[0])/(b[0]-a[0]));NIGHT=lerp(a[1],b[1],k);WARM=lerp(a[2],b[2],k);return}}NIGHT=KF[0][1];WARM=KF[0][2]}
 function tint(){const n=NIGHT,w=WARM*(1-n*.6);let r=lerp(1,.5,n),g=lerp(1,.6,n),b=lerp(1,.95,n);
  r*=lerp(1,1.05,w);g*=lerp(1,.88,w);b*=lerp(1,.7,w);
- const k=W8.amt;if(k){const t=W8.k;if(t==='rain'){r*=1-.14*k;g*=1-.1*k;b*=1-.04*k}else if(t==='dust'){g*=1-.05*k;b*=1-.16*k}else if(t==='ash'){r*=1-.12*k;g*=1-.13*k;b*=1-.12*k}else{g*=1-.1*k;b*=1-.18*k}}
+ const k=W8.amt;if(k){const t=W8.k;if(t==='rain'){r*=1-.14*k;g*=1-.1*k;b*=1-.04*k}else if(t==='dust'){g*=1-.05*k;b*=1-.16*k}else if(t==='ash'){r*=1-.12*k;g*=1-.13*k;b*=1-.12*k}else if(t==='snow'){r*=1-.06*k;g*=1-.03*k}else if(t==='blizzard'){r*=1-.12*k;g*=1-.08*k;b*=1-.02*k}else{g*=1-.1*k;b*=1-.18*k}}
  TM[0]=r;TM[1]=g;TM[2]=b}
 const hex2=v=>(v<16?'0':'')+v.toString(16);
 let ambIn='',ambKey=-1,ambOut='';
 function ambientF(v){
  if(typeof v!=='string'||!/^#[0-9a-f]{6}$/i.test(v))return v;
- const key=(NIGHT*200|0)*1e6+(WARM*200|0)*1e3+(W8.amt*100|0)+(W8.k==='rain'?.1:W8.k==='dust'?.2:W8.k==='ash'?.3:W8.k?.4:0);
+ const key=(NIGHT*200|0)*1e6+(WARM*200|0)*1e3+(W8.amt*100|0)+(W8.k==='rain'?.1:W8.k==='dust'?.2:W8.k==='ash'?.3:W8.k==='snow'?.5:W8.k==='blizzard'?.6:W8.k?.4:0);
  if(v===ambIn&&key===ambKey)return ambOut;
  tint();const n=parseInt(v.slice(1),16),r0=n>>16,g0=n>>8&255,b0=n&255;
  let r=r0*TM[0],g=g0*TM[1],b=b0*TM[2]+14*NIGHT;
@@ -74,19 +74,31 @@ const VDEF={
   {name:'Беглец Сиф',look:{cloak:'#4a4a5a',cloak2:'#383846',tunic:'#6a5a4a',belt:'#8a6a3a',skin:'#dcb894'},acts:['lute','lute','wander'],choice:'song',
    lyrics:['Пепел падает, как снег,','и не тает никогда,','но пока горит очаг —','не сгорит моя звезда.'],
    lines:['Я сбежал из Каменной долины, а попал в пекло. Зато здесь никто не просит повторить.','Ночью угли светятся ярче звёзд. Красиво, если не думать.','На камнях с письменами — истории тех, кто сгорел. Прочти хоть одну.'],
-   barks:['Струны плавятся…','Эту песню я писал в бегах.','Ля минор, как всегда.','Кто бросил монетку? Никто.'],greet:['О, зритель!','Ари! Присядь, послушай.']}]
+   barks:['Струны плавятся…','Эту песню я писал в бегах.','Ля минор, как всегда.','Кто бросил монетку? Никто.'],greet:['О, зритель!','Ари! Присядь, послушай.']}],
+ frostpass:[
+  {name:'Охотник Бран',look:{cloak:'#d8d4ca',cloak2:'#aaa49a',tunic:'#6a5442',belt:'#4a3424',hood:'#c8c2b6',skin:'#e0b896',s:1.06},tool:'axe',work:'wood',acts:['chop','chop','fire'],choice:'rumor',cost:15,
+   lines:['Без дров на перевале не выжить. Колю с утра до ночи, а куча всё не растёт.','Морозные духи боятся огня. Только огонь боится ветра — вот и думай.','Белые кролики у ёлок — лёгкая добыча, если не шуметь. Снег всё выдаёт.','Лёд на озёрах держит. Почти везде.'],
+   barks:['Хрясь! Ещё полено.','Руки мёрзнут…','Ветер крепчает.','Топор тупится о мёрзлое.'],greet:['Ари! Грейся.','Живая, значит.']},
+  {name:'Знахарка Вета',look:{cloak:'#4a5a78',cloak2:'#36425a',tunic:'#8a8a9a',hood:'#3e4c66',skin:'#ecd0b4'},acts:['sweep','sweep','fire'],choice:'gift',gift:[['pot',1],['herb',1]],giftText:'Возьми зелье и траву. Под снегом травы слаще — им тоже холодно.',
+   lines:['Обморожение лечится теплом и терпением. Терпения у людей меньше.','Тёплый источник под скалой не замерзает даже в буран. Пей, пока дают.','Если дух задел тебя холодом — не стой. Двигайся, и кровь оттает.'],
+   barks:['Снег, снег, снег…','Где моя варежка?','Чай остывает за минуту.','Только бы не буран.'],greet:['Здравствуй, Ари.','Скорее к огню, детка.']},
+  {name:'Певец Ярн',look:{cloak:'#7a3a3a',cloak2:'#5a2a2a',tunic:'#a89a80',belt:'#c89a48',hood:'#6a2e2e',skin:'#e8c8a4'},acts:['lute','lute','wander'],choice:'song',
+   lyrics:['Белым саваном укрыта','вся дорога до небес,','но пока звенит струна —','отступает зимний лес.'],
+   lines:['Караваны больше не приходят. Я пою пустой дороге — она хотя бы не перебивает.','Ночью небо здесь зелёное. Старики говорят, это души путников греют руки.','Камни с письменами помнят, как перевал был тёплым. Странно, правда?'],
+   barks:['Пальцы не гнутся…','Мороз фальшивит.','Эту я сочинил в метель.','Подпевай, если не замёрзла.'],greet:['О, слушатель!','Ари! Песню для согрева?']}]
 };
 const LORE={
  mistwood:[['Камень Первой тропы','Здесь прошли первые следопыты. Они шли за светом в тумане, и туман пропустил их. Тех, кто шёл за золотом, лес оставил себе.'],['Камень Волчьей клятвы','Вожак и человек поклялись делить лес поровну. Люди забыли клятву первыми. Волки помнят до сих пор.']],
  stonevale:[['Камень Серебряного короля','Король Ольгрим велел вырезать долину из скал. Его машины работали сто лет, а сам он прожил сорок. Машины до сих пор ждут нового приказа.'],['Камень Последней битвы','На этом поле лучники держали строй три дня. На четвёртый пришла пыль и укрыла всех — и живых, и павших.']],
- ashfield:[['Камень Пепельного рассвета','Огонь пришёл с востока и не ушёл. Повелитель пепла когда-то был хранителем очага. Он просто не смог остановиться.'],['Камень Беглецов','Мы оставили сундуки и ушли налегке. Кто найдёт — пусть возьмёт. Огню они всё равно не нужны.']]
+ ashfield:[['Камень Пепельного рассвета','Огонь пришёл с востока и не ушёл. Повелитель пепла когда-то был хранителем очага. Он просто не смог остановиться.'],['Камень Беглецов','Мы оставили сундуки и ушли налегке. Кто найдёт — пусть возьмёт. Огню они всё равно не нужны.']],
+ frostpass:[['Камень Последнего каравана','Сорок саней ушли в буран и не вернулись. Весной нашли только колокольчики — они звенели сами по себе.'],['Камень Тёплого перевала','Когда-то здесь цвели яблони. Хозяин бурана был садовником, который захотел, чтобы сад никогда не увядал. Лёд исполнил его желание.']]
 };
 const BUFF={speed:{c:'#a8ecff',g:'cool',t:'скорость +15%'},dmg:{c:'#ffb07a',g:'fire',t:'урон +20%'},regen:{c:'#c4ffa8',g:'green',t:'восстановление здоровья'},xp:{c:'#ffd36a',g:'gold',t:'опыт +10%'}};
-const SHRINES={mistwood:[['Святилище ветра','speed'],['Святилище росы','regen']],stonevale:[['Святилище камня','dmg'],['Святилище мха','regen']],ashfield:[['Святилище пламени','dmg'],['Святилище ветра','speed']]};
-const WELL={mistwood:'Лесной родник',stonevale:'Старый колодец',ashfield:'Горячий ключ'};
-const EXTRA={mistwood:['pelt','feather','cloth'],stonevale:['shard','horn','salt'],ashfield:['core','shard','spice']};
-const W8K={mistwood:['rain'],stonevale:['dust'],ashfield:['ash','embers']};
-const W8T={rain:'Начинается дождь',dust:'Поднимается пыльная буря',ash:'С неба сыплется пепел',embers:'Налетает огненная буря'};
+const SHRINES={mistwood:[['Святилище ветра','speed'],['Святилище росы','regen']],stonevale:[['Святилище камня','dmg'],['Святилище мха','regen']],ashfield:[['Святилище пламени','dmg'],['Святилище ветра','speed']],frostpass:[['Святилище инея','xp'],['Святилище очага','regen']]};
+const WELL={mistwood:'Лесной родник',stonevale:'Старый колодец',ashfield:'Горячий ключ',frostpass:'Тёплый источник'};
+const EXTRA={mistwood:['pelt','feather','cloth'],stonevale:['shard','horn','salt'],ashfield:['core','shard','spice'],frostpass:['pelt','salt','shard']};
+const W8K={mistwood:['rain'],stonevale:['dust'],ashfield:['ash','embers'],frostpass:['snow','blizzard']};
+const W8T={rain:'Начинается дождь',dust:'Поднимается пыльная буря',ash:'С неба сыплется пепел',embers:'Налетает огненная буря',snow:'Идёт снег',blizzard:'Поднимается буран'};
 
 /* ---------- small utils ---------- */
 function say(o,t,dur){o.bubTx=t;mc.font=FONT;o.bubW=Math.ceil(mc.measureText(t).width);o.bubT=dur||3.4;o.bubM=o.bubT}
@@ -354,13 +366,19 @@ M.zone=function(id){
   group(3,2,80,(x,y)=>mkA('lizard',x,y,{col:'#7f8f50',col2:'#c8b86a',hb:16}));
   for(let k=0;k<3;k++){const c=wildSpot(H);if(c)mkA('hawk',c.x,c.y,{cx:c.x,cy:c.y,R:110+rnd()*90,ang:rnd()*TAU,w:(rnd()<.5?-1:1)*(.45+rnd()*.25),z:230+rnd()*40,fly:1,hd:0,flap:0})}
   group(1,4,46,(x,y)=>{const b=mkA('bird',x,y,{col:'#7a6a52',fly:1,hb:18});b.ox=x;b.oy=y})}
+ else if(id==='frostpass'){
+  group(3,2,60,(x,y)=>mkA('rabbit',x,y,{col:'#e8edf2',col2:'#ffffff',hb:24}));
+  group(2,4,46,(x,y)=>{const b=mkA('bird',x,y,{col:'#8a6a5a',fly:1,hb:18});b.ox=x;b.oy=y});
+  for(let k=0;k<2;k++){const c=wildSpot(H);if(c)mkA('hawk',c.x,c.y,{cx:c.x,cy:c.y,R:120+rnd()*90,ang:rnd()*TAU,w:(rnd()<.5?-1:1)*(.45+rnd()*.25),z:230+rnd()*40,fly:1,hd:0,flap:0})}
+  TREES=G.props.filter(o=>o.type==='dead'&&o.x>120&&o.y>120&&o.x<WW-120&&o.y<WH-120&&wildOK(o.x,o.y,H));
+  const pool=TREES.slice();for(let k=0;k<4&&pool.length;k++){const tr=pool.splice(rnd()*pool.length|0,1)[0];const c=mkA('crow',tr.x,tr.y,{col:'#1e1a1c',fly:1,hb:20});c.ox=tr.x;c.oy=tr.y;perchOn(c,tr)}}
  else{
   TREES=G.props.filter(o=>o.type==='dead'&&o.x>120&&o.y>120&&o.x<WW-120&&o.y<WH-120&&wildOK(o.x,o.y,H));
   const pool=TREES.slice();for(let k=0;k<8&&pool.length;k++){const tr=pool.splice(rnd()*pool.length|0,1)[0];const c=mkA('crow',tr.x,tr.y,{col:'#1e1a1c',fly:1,hb:20});c.ox=tr.x;c.oy=tr.y;perchOn(c,tr)}
   const lava=Z.ponds.filter(p=>p.lava);for(let k=0;k<7&&lava.length;k++){const p=lava[k%lava.length];for(let t=0;t<40;t++){const an=rnd()*TAU,x=p.x+Math.cos(an)*(p.rx+40+rnd()*80),y=p.y+Math.sin(an)*(p.ry+34+rnd()*60);if(groundOK(x,y)&&!G.inPond(x,y,24)&&wildOK(x,y,H,-200)){const a=mkA('sala',x,y,{col:'#d8542a',col2:'#2a1410',hb:16});a.ox=x;a.oy=y;break}}}}
  for(const a of A)if(a.ox===undefined){a.ox=a.x;a.oy=a.y}
  // night motes around the camera
- const nf=id==='mistwood'?26:id==='stonevale'?14:22;for(let i=0;i<nf;i++)FF.push({x:0,y:0,z:10+rnd()*60,ph:rnd()*TAU,v:.5+rnd(),init:0});
+ const nf=id==='mistwood'?26:id==='stonevale'||id==='frostpass'?14:22;for(let i=0;i<nf;i++)FF.push({x:0,y:0,z:10+rnd()*60,ph:rnd()*TAU,v:.5+rnd(),init:0});
  for(let i=0;i<22;i++)RIP.push({p:null,x:0,y:0,t:rnd(),l:1});
  for(const o of O)if(hyp(o.x-G.P.x,o.y-G.P.y)<300)discover(o,true);
 };
@@ -374,7 +392,7 @@ function updWeather(dt){
  else{W8.next-=dt;if(W8.next<=0)startWeather(pick(W8K[zid]||['rain']),45+rnd()*30)}
  if(G.amb)G.amb('rain',W8.k==='rain'?W8.amt*.8:0);
  if(!W8.k)return;const Wd=G.W,Hd=G.H;
- for(const d of DROPS){if(W8.k==='rain'){d.y+=dt*(700*d.s)/Hd;d.x+=dt*(120*d.s)/Wd}else if(W8.k==='dust'){d.x+=dt*(520+300*d.s)/Wd;d.y+=dt*(Math.sin(G.time*2+d.l)*30)/Hd}else if(W8.k==='ash'){d.y+=dt*(32+26*d.s)/Hd;d.x+=dt*(Math.sin(G.time*.8+d.l)*20+10)/Wd}else{d.x+=dt*(90+90*d.s)/Wd;d.y-=dt*(70+80*d.s)/Hd}
+ for(const d of DROPS){if(W8.k==='rain'){d.y+=dt*(700*d.s)/Hd;d.x+=dt*(120*d.s)/Wd}else if(W8.k==='dust'){d.x+=dt*(520+300*d.s)/Wd;d.y+=dt*(Math.sin(G.time*2+d.l)*30)/Hd}else if(W8.k==='ash'){d.y+=dt*(32+26*d.s)/Hd;d.x+=dt*(Math.sin(G.time*.8+d.l)*20+10)/Wd}else if(W8.k==='snow'){d.y+=dt*(55+45*d.s)/Hd;d.x+=dt*(Math.sin(G.time*.7+d.l)*26+14)/Wd}else if(W8.k==='blizzard'){d.x+=dt*(460+300*d.s)/Wd;d.y+=dt*(110+70*d.s+Math.sin(G.time*3+d.l)*40)/Hd}else{d.x+=dt*(90+90*d.s)/Wd;d.y-=dt*(70+80*d.s)/Hd}
   if(d.y>1.05){d.y-=1.1;d.x=rnd()*1.2-.1}else if(d.y<-.05){d.y+=1.1;d.x=rnd()*1.2-.2}if(d.x>1.05){d.x-=1.15;d.y=rnd()}}
  if(W8.k==='rain'){const cx=G.cam.x,cy=G.cam.y;for(const r of RIP){r.t+=dt/r.l;if(r.t>=1){r.t=0;r.l=.8+rnd()*.6;r.p=null;for(let k=0;k<3;k++){const p=Z.ponds[rnd()*Z.ponds.length|0];if(p.lava||Math.abs(p.x-cx)>700||Math.abs(p.y-cy)>600)continue;const an=rnd()*TAU,q=Math.sqrt(rnd())*.85;r.p=p;r.x=p.x+Math.cos(an)*p.rx*q;r.y=p.y+Math.sin(an)*p.ry*q;break}}}}}
 function startWeather(k,dur){W8.k=k;W8.t=0;W8.dur=dur;W8.amt=0;if(!G.paused)G.toast(W8T[k])}
@@ -385,6 +403,10 @@ function drawWeather(c,Wd,Hd){const k=W8.amt;if(!k||!W8.k)return;const t=W8.k;
   for(let i=0;i<5;i++){const x=((G.time*(90+i*25)+i*370)%(Wd+700))-350,y=Hd*(.15+i*.18)+Math.sin(G.time*.5+i)*20;c.globalAlpha=.22*g;c.drawImage(cloudC,x-260,y-80,520,160)}c.globalAlpha=1;
   c.strokeStyle=`rgba(215,190,150,${.4*g})`;c.lineWidth=1.2;c.beginPath();for(let i=0;i<50;i++){const d=DROPS[i],x=d.x*Wd,y=d.y*Hd;c.moveTo(x,y);c.lineTo(x-12-d.l,y)}c.stroke()}
  else if(t==='ash'){c.fillStyle=`rgba(40,34,32,${.14*k})`;c.fillRect(0,0,Wd,Hd);c.fillStyle=`rgba(205,198,192,${.6*k})`;const n=Math.round(70*k);for(let i=0;i<n;i++){const d=DROPS[i],s=1.4+d.s*1.6;c.fillRect(d.x*Wd,d.y*Hd,s,s)}}
+ else if(t==='snow'){c.fillStyle=`rgba(200,214,235,${.07*k})`;c.fillRect(0,0,Wd,Hd);c.fillStyle=`rgba(250,252,255,${.8*k})`;const n=Math.round(DROPS.length*k);for(let i=0;i<n;i++){const d=DROPS[i],s=1.5+d.s*2.2;c.fillRect(d.x*Wd,d.y*Hd,s,s)}}
+ else if(t==='blizzard'){const g=k*(.6+.4*Math.sin(G.time*.8)**2);c.fillStyle=`rgba(222,232,245,${.2*g})`;c.fillRect(0,0,Wd,Hd);
+  c.strokeStyle=`rgba(245,249,255,${.55*k})`;c.lineWidth=1.4;c.beginPath();for(let i=0;i<DROPS.length;i++){const d=DROPS[i],x=d.x*Wd,y=d.y*Hd;c.moveTo(x,y);c.lineTo(x-8-d.l*.9,y-2-d.l*.2)}c.stroke();
+  c.fillStyle=`rgba(255,255,255,${.75*k})`;for(let i=0;i<45;i++){const d=DROPS[i],s=2+d.s*2;c.fillRect(d.x*Wd+((i*37)%50)-25,d.y*Hd+((i*53)%40)-20,s,s)}}
  else{c.fillStyle=`rgba(120,30,10,${.1*k})`;c.fillRect(0,0,Wd,Hd);c.globalCompositeOperation='lighter';const gs=G.glowSpr('fire'),n=Math.round(60*k);for(let i=0;i<n;i++){const d=DROPS[i],r=3+d.s*4;c.globalAlpha=k*(.5+.5*Math.sin(G.time*8+i));c.drawImage(gs,d.x*Wd-r,d.y*Hd-r,r*2,r*2)}c.globalAlpha=1;c.globalCompositeOperation='source-over'}}
 
 /* ---------- lock-picking minigame ---------- */
@@ -477,7 +499,7 @@ M.emissive=(c,vis)=>{const t=G.time;
   else if(o.k==='chest'&&!chestOpen(o)&&(t*.7+o.i*.37)%3<.35){const p=((t*.7+o.i*.37)%3)/.35;G.glow(o.x+8,o.y*ISO-26,12*Math.sin(p*Math.PI),'white',.9)}
   else if(o.k==='well'&&zid==='ashfield'&&rnd()<.15)G.part(o.x+(rnd()-.5)*30,o.y,(rnd()-.5)*8,0,1.6,4,'#9a9290',false,18,26)}
  for(const a of A)if(a.k==='sala'&&a.st!=='gone'&&vis(a.x,a.y))G.glow(a.x,a.y*ISO-3,14,'lava',.45);
- if(NIGHT>.05){const g=zid==='mistwood'?'green':zid==='stonevale'?'cool':'fire',r=zid==='ashfield'?4:6;for(const f of FF){if(!f.init)continue;const a=NIGHT*(zid==='ashfield'?.7*(1-f.z/140):.25+.35*Math.max(0,Math.sin(t*2.6*f.v+f.ph)));if(a>.02)G.glow(f.x,f.y*ISO-f.z,r,g,a)}}
+ if(NIGHT>.05){const g=zid==='mistwood'?'green':zid==='ashfield'?'fire':'cool',r=zid==='ashfield'?4:6;for(const f of FF){if(!f.init)continue;const a=NIGHT*(zid==='ashfield'?.7*(1-f.z/140):.25+.35*Math.max(0,Math.sin(t*2.6*f.v+f.ph)));if(a>.02)G.glow(f.x,f.y*ISO-f.z,r,g,a)}}
  if(buffActive()&&!G.P.dead){const P=G.P;let i=0;for(const k of['dmg','speed','regen'])if(buffs[k]>0){const an=t*3+i*2.1,fade=buffs[k]<10?.4+.4*Math.sin(t*10):1;G.glow(P.x+Math.cos(an)*17,P.y*ISO-12+Math.sin(an)*6,6,BUFF[k].g,.85*fade);G.glow(P.x,P.y*ISO-4,24,BUFF[k].g,.12*fade);i++}}
  // speech bubbles and notes: normal blending, drawn after the light map so they stay readable at night
  c.save();c.globalCompositeOperation='source-over';c.font=FONT;c.textAlign='center';c.textBaseline='middle';

@@ -3,7 +3,7 @@
 const G=globalThis.AE;if(!G)return;
 const TAU=Math.PI*2,ISO=G.ISO,{clamp,lerp,hyp}=G,rnd=Math.random;
 const GOLD='#e8c27a',FONT='system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif';
-const ZIDS=['mistwood','stonevale','ashfield'];
+const ZIDS=['mistwood','stonevale','ashfield','frostpass'];
 
 /* ---------- data ---------- */
 const FISH={
@@ -22,7 +22,7 @@ const TABLES=[
 ];
 const LAVA_TABLE=[['fish_ember',72],['fish_eel',22],['fish_gold',6]];
 const BAIT_MUL={fish_gold:2.6,fish_eel:1.6,fish_pike:1.35,fish_ember:1.2};
-const TRIAL_W={wolf:1,raider:2,archer:2,imp:2,golem:4,brute:4};
+const TRIAL_W={wolf:1,icewolf:1,raider:2,archer:2,imp:2,wraith:2,golem:4,brute:4,troll:4};
 const TIERS=[8,18,30],MEDAL=['—','Бронза','Серебро','Золото'],MEDAL_C=['#4a5452','#c98a52','#cfd6dc','#f2c95a'];
 const GAMB=[
  {name:'Ян «Кость»',look:{cloak:'#5b2f4f',cloak2:'#3f2038',tunic:'#7a5a32',skin:'#e0bc94',belt:'#e8c27a',leg:'#2a2026'},hat:'#2a1c26',band:'#e8c27a'},

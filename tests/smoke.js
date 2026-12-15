@@ -8,7 +8,7 @@ const args=process.argv.slice(2);
 const base=args.find(a=>a.startsWith('http'))||'http://localhost:8780/';
 const shots=args.includes('--shots')?args[args.indexOf('--shots')+1]:null;
 const EXPECT={items:22,tabs:5,mods:['economy','quests','life','fun']};
-const ZONES=['mistwood','stonevale','ashfield'];
+const ZONES=['mistwood','stonevale','ashfield','frostpass'];
 let fails=0;const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg);if(!ok)fails++};
 
 (async()=>{const b=await chromium.launch();
@@ -143,6 +143,8 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(a.music==='stonevale'&&a.src.some(s=>/^stonevale\.mp3:[0-9]/.test(s))&&a.src.some(s=>/:paused$/.test(s)),`audio: zone change crossfades to the valley track, old one stops ${JSON.stringify(a.src)}`);
  await p.evaluate(()=>__AE.musicSeam());await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
  check(a.music==='stonevale'&&/^stonevale\.mp3:[0-9.]+$/.test(a.src[1])&&/^stonevale\.mp3:paused$/.test(a.src[0]),`audio: track end crossfades into a fresh copy, no loop gap ${JSON.stringify(a.src)}`);
+ await p.evaluate(()=>__AE.go('frostpass'));await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
+ check(a.music==='frostpass'&&a.src.some(s=>/^frostpass\.mp3:[0-9.]+$/.test(s)),`audio: the pass has its own track ${JSON.stringify(a.src)}`);
  await p.evaluate(()=>AE.openSheet('set'));await p.click('button[data-s="music"][data-v="0"]');await p.evaluate(()=>AE.closeSheet());await p.waitForTimeout(3000);
  a=await p.evaluate(()=>__AE.audio);const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('aef_settings_v4')));
  check(a.music===null&&a.src.every(s=>/:paused$/.test(s))&&st.music===0&&st.sfx===2&&!('sound' in st),`audio: music off stops it and is saved ${JSON.stringify(st)}`);
@@ -150,6 +152,30 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const mg=await p.evaluate(()=>({sfx:__AE.settings.sfx,music:__AE.settings.music}));
  check(mg.sfx===0&&mg.music===0,`audio: old "sound off" migrates to music and sounds off ${JSON.stringify(mg)}`);
  check(!bad.length&&!errs.length,`audio: no failed requests or page errors${bad.length||errs.length?' — '+bad.concat(errs).slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // 4.4 content: the Frost Pass, its enemies, the frost slow, the boss's ice spikes, the leap skill, old saves
+ const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();const errs=[];
+ p.on('pageerror',x=>errs.push(x.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text())});
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.setItem('aethernfall_save_v40',JSON.stringify({zoneId:'ashfield',cycle:0,qs:{mistwood:{s:4,c:0},stonevale:{s:4,c:0},ashfield:{s:4,c:0}},p:{level:6,gold:50,inv:{}}})));await p.goto(base);
+ await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});await p.mouse.click(420,200);await p.waitForTimeout(300);
+ const old=await p.evaluate(()=>({zone:__AE.zone,fp:__AE.qs.frostpass,ash:__AE.qs.ashfield.s,next:AE.Z.next}));
+ check(old.zone==='ashfield'&&old.fp&&old.fp.s===0&&old.ash===4&&old.next==='frostpass',`frost: a 4.3 save loads, its portal now leads to the pass ${JSON.stringify(old)}`);
+ await p.evaluate(()=>__AE.go('frostpass'));await p.waitForTimeout(300);
+ const z=await p.evaluate(()=>{for(let i=0;i<300;i++)__AE.update(1/60);const t={};for(const e of __AE.enemies)t[e.type]=(t[e.type]||0)+1;return{t,npc:AE.Z.npc.name,next:AE.Z.next}});
+ check(z.t.icewolf>0&&z.t.troll>0&&z.t.wraith>0&&z.next==='mistwood',`frost: the pass spawns ice wolves, trolls and wraiths ${JSON.stringify(z)}`);
+ const sl=await p.evaluate(()=>{const P=__AE.P;P.max=P.hp=9999;const w=__AE.enemies.find(e=>e.type==='wraith'&&!e.dead);__AE.tp(w.x-220,w.y);let got=0;
+  for(let i=0;i<60*10&&!got;i++){__AE.update(1/60);P.hp=Math.max(P.hp,5000);if(P.slowT>AE.time)got=1}return got});
+ check(sl===1,'frost: a wraith frost bolt slows the player');
+ const lk=await p.evaluate(()=>{const P=__AE.P;P.level=6;P.cd.s3=0;const e=__AE.enemies.find(e=>e.type==='troll'&&!e.dead);__AE.tp(e.x-180,e.y);return{id:__AE.enemies.indexOf(e),hp:e.hp}});
+ await p.keyboard.press('t');await p.waitForTimeout(700);
+ check(await p.evaluate(id=>__AE.enemies[id].hp,lk.id)===lk.hp,'frost: the leap is locked below level 7');
+ await p.evaluate(()=>{__AE.P.level=7});await p.keyboard.press('t');await p.waitForTimeout(700);
+ const lp=await p.evaluate(id=>{const e=__AE.enemies[id],P=__AE.P;return{hp:e.hp,st:e.st,d:Math.round(Math.hypot(e.x-P.x,e.y-P.y)),lz:P.lz}},lk.id);
+ check(lp.hp<lk.hp&&lp.st==='stun'&&lp.d<80&&lp.lz===0,`frost: "Небесный удар" leaps to the troll, hits and stuns it ${JSON.stringify({was:lk.hp,...lp})}`);
+ const bs=await p.evaluate(()=>{const P=__AE.P;__AE.setStep(3);const B=__AE.boss;__AE.tp(B.x-200,B.y);let spk=0,hit=0;
+  for(let i=0;i<60*20;i++){const h=P.hp;__AE.update(1/60);if(B.spk)spk++;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
+ check(bs.type==='frostlord'&&bs.spk>0,`frost: the boss spawns and telegraphs ice spikes ${JSON.stringify(bs)}`);
+ check(!errs.length,`frost: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
  const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();

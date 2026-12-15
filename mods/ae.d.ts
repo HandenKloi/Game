@@ -4,11 +4,11 @@
 
 declare namespace AE {
   type Ctx = CanvasRenderingContext2D;
-  type ZoneId = 'mistwood' | 'stonevale' | 'ashfield' | (string & {});
+  type ZoneId = 'mistwood' | 'stonevale' | 'ashfield' | 'frostpass' | (string & {});
   type GlowColor = 'warm' | 'fire' | 'cool' | 'lava' | 'green' | 'white' | 'violet' | 'red' | 'gold' | (string & {});
   type Sfx = 'swing' | 'hit' | 'kill' | 'hurt' | 'dodge' | 'coin' | 'pick' | 'lvl' | 'quest' | 'spin' | 'spark' | 'slam'
     | 'perfect' | 'portal' | 'shot' | 'fire' | 'death' | 'potion' | 'deny' | 'boss' | 'metal' | 'draw';
-  type CaptureInput = 'tap' | 'attack' | 'dodge' | 's1' | 's2' | 'pot' | 'use' | 'cancel';
+  type CaptureInput = 'tap' | 'attack' | 'dodge' | 's1' | 's2' | 's3' | 'pot' | 'use' | 'cancel';
   type Vis = (x: number, y: number, pad?: number) => boolean;
 
   interface Point { x: number; y: number }

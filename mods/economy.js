@@ -56,11 +56,11 @@ const colorOf=k=>k==='gold'?'#e8c27a':k==='pot'?'#e0607a':BASE[k]?BASE[k].color:
 
 /* trade goods: each zone has a price multiplier; buy low, sell high elsewhere */
 const GOODS={
- salt:{stock:10,m:{mistwood:1,stonevale:.62,ashfield:1.45},rumor:'В Пепельных полях соль на вес золота — ею там лечат ожоги.'},
- spice:{stock:8,m:{mistwood:1.45,stonevale:1,ashfield:.62},rumor:'В сыром Туманном лесу за пряности платят втридорога.'},
- silk:{stock:6,m:{mistwood:.62,stonevale:1.45,ashfield:1},rumor:'Отшельники Каменной долины скупают шёлк за любые деньги.'}
+ salt:{stock:10,m:{mistwood:1,stonevale:.62,ashfield:1.45,frostpass:1.2},rumor:'В Пепельных полях соль на вес золота — ею там лечат ожоги.'},
+ spice:{stock:8,m:{mistwood:1.45,stonevale:1,ashfield:.62,frostpass:1.6},rumor:'В сыром Туманном лесу за пряности платят втридорога.'},
+ silk:{stock:6,m:{mistwood:.62,stonevale:1.45,ashfield:1,frostpass:.8},rumor:'Отшельники Каменной долины скупают шёлк за любые деньги.'}
 };
-const ZSHORT={mistwood:'Лес',stonevale:'Долина',ashfield:'Поля'};
+const ZSHORT={mistwood:'Лес',stonevale:'Долина',ashfield:'Поля',frostpass:'Перевал'};
 const SHOP=[{k:'pot',p:28},{k:'bait',p:4,m:5},{k:'elixir_str',p:60},{k:'elixir_def',p:55},{k:'elixir_spd',p:45},{k:'meal',p:32},{k:'herb',p:7,m:5},{k:'wood',p:7,m:5},{k:'ore',p:11,m:5}];
 const DEAL=.35;
 

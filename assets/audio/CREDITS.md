@@ -8,6 +8,7 @@ All audio in this folder is **CC0 / public domain**: no attribution is required,
 | `mistwood.mp3` | Forest Exploration (loop) | Tsorthan Grove | https://opengameart.org/content/forest-exploration |
 | `stonevale.mp3` | Medieval: The Bard's Tale | RandomMind | https://opengameart.org/content/medieval-the-bards-tale |
 | `ashfield.mp3` | Fantasy: Lament for a Warrior's Soul | RandomMind | https://opengameart.org/content/fantasy-lament-for-a-warriors-soul |
+| `frostpass.mp3` | Cathedral in the forest (ambient loop) | congusbongus | https://opengameart.org/content/cathedral-in-the-forest-ambient-loop |
 | `boss.mp3` | Epic Boss Battle (seamlessly looping) | Juhani Junkala (SubspaceAudio) | https://opengameart.org/content/boss-battle-music |
 
 ## Ambience (`amb/`)

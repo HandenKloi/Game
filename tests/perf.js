@@ -18,7 +18,7 @@ const BUDGET={boot:2000*cpu,chunkMax:16,zone:150*cpu}; // ms; a chunk must fit i
  await p.evaluate(()=>{globalThis.__F=[];let l=performance.now();const f=t=>{__F.push(t-l);l=t;requestAnimationFrame(f)};requestAnimationFrame(f)});
  for(const k of ['KeyD','KeyS','KeyA','KeyW','KeyD'])
   {await p.keyboard.down(k);await p.waitForTimeout(3000);await p.keyboard.up(k)}       // walk to make new ground chunks
- const zones=[];for(const z of ['stonevale','ashfield','mistwood']){await p.evaluate(z=>__AE.go(z),z);await p.waitForTimeout(600);zones.push(await p.evaluate(()=>__AE.pf.zoneMs))}
+ const zones=[];for(const z of ['stonevale','ashfield','frostpass','mistwood']){await p.evaluate(z=>__AE.go(z),z);await p.waitForTimeout(600);zones.push(await p.evaluate(()=>__AE.pf.zoneMs))}
  const r=await p.evaluate(()=>{const pf=__AE.pf,F=__F.slice(5).sort((a,b)=>a-b),q=x=>F[Math.floor(F.length*x)]||0;
   return{boot:pf.boot,chunks:pf.chN,chunkAvg:pf.chSum/Math.max(1,pf.chN),chunkMax:pf.chMax,frames:F.length,p50:q(.5),p95:q(.95)}});
  const zone=Math.max(...zones),f=x=>x.toFixed(1);
@@ -26,7 +26,7 @@ const BUDGET={boot:2000*cpu,chunkMax:16,zone:150*cpu}; // ms; a chunk must fit i
  console.log(`CPU x${cpu} · ${base}`);
  row('first visit to playable',r.boot,BUDGET.boot);
  row(`ground chunk, worst of ${r.chunks} (avg ${f(r.chunkAvg)})`,r.chunkMax,BUDGET.chunkMax);
- row(`zone build, worst of 3 (${zones.map(f).join(' / ')})`,zone,BUDGET.zone);
+ row(`zone build, worst of 4 (${zones.map(f).join(' / ')})`,zone,BUDGET.zone);
  console.log(`info frames: ${r.frames}, p50 ${f(r.p50)} ms, p95 ${f(r.p95)} ms (headless CPU rendering)`);
  if(errs.length){fail++;console.log('FAIL page errors: '+errs.join(' | '))}
  await b.close();process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

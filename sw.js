@@ -1,5 +1,5 @@
-const CACHE_NAME='aethernfall-v4009';
-const CORE=['./','./index.html','./style.css?v=4009','./game.js?v=4009','./manifest.json?v=4009','./mods/economy.js?v=4009','./mods/quests.js?v=4009','./mods/life.js?v=4009','./mods/fun.js?v=4009',
+const CACHE_NAME='aethernfall-v4010';
+const CORE=['./','./index.html','./style.css?v=4010','./game.js?v=4010','./manifest.json?v=4010','./mods/economy.js?v=4010','./mods/quests.js?v=4010','./mods/life.js?v=4010','./mods/fun.js?v=4010',
  './assets/textures/grass.png','./assets/textures/dirt.png','./assets/textures/stone.png','./assets/textures/water.png',
  './assets/icon-192.png','./assets/icon-512.png','./assets/apple-touch-icon.png','./assets/splash.webp'];
 
