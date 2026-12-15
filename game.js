@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.2.1';
+const VERSION='4.2.2';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -225,7 +225,8 @@ function spawnBoss(){if(boss&&!boss.dead)return;boss=spawnEnemy(Z.boss,Z.bossAt.
 /* ---------- ground chunks ---------- */
 const chunks=new Map();
 function chunk(ix,iy){const key=ix+','+iy;let c=chunks.get(key);if(c){chunks.delete(key);chunks.set(key,c);return c}
- c=document.createElement('canvas');c.width=c.height=Math.ceil(CH*CR);const g=c.getContext('2d',{alpha:false});g.setTransform(CR,0,0,CR,-ix*CH*CR,-iy*CH*CR);paintGround(g,ix*CH,iy*CH);chunks.set(key,c);
+ const t0=performance.now();c=document.createElement('canvas');c.width=c.height=Math.ceil(CH*CR);const g=c.getContext('2d',{alpha:false});g.setTransform(CR,0,0,CR,-ix*CH*CR,-iy*CH*CR);paintGround(g,ix*CH,iy*CH);chunks.set(key,c);
+ {const d=performance.now()-t0;pf.chN++;pf.chSum+=d;if(d>pf.chMax)pf.chMax=d}
  while(chunks.size>22)chunks.delete(chunks.keys().next().value);return c}
 function smoothPath(g,pts){g.beginPath();g.moveTo(pts[0][0],pts[0][1]*ISO);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(pts[i][0],pts[i][1]*ISO,(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2*ISO);const l=pts[pts.length-1];g.lineTo(l[0],l[1]*ISO)}
 function paintGround(g,x0,y0){
@@ -292,7 +293,7 @@ function uiTick(){
  useTarget=P.dead?null:interactTarget();const label=useTarget?useTarget.label:'';if(uic.use!==label){uic.use=label;ui.use.textContent=label;ui.use.classList.toggle('hidden',!label)}
  const showBoss=boss&&!boss.dead&&boss.st!=='idle'&&boss.st!=='return'&&hyp(boss.x-P.x,boss.y-P.y)<1000;if(uic.boss!==showBoss){uic.boss=showBoss;ui.boss.classList.toggle('hidden',!showBoss);if(showBoss)ui.bossName.textContent=boss.d.n}
  if(showBoss)setBar(ui.bossFill,'bf',boss.hp/boss.max);
- if(settings.perf)setTxt(ui.perf,'perf',`${Math.round(pf.fps)} fps · ${pf.ms.toFixed(1)} ms · ${tierName()}`+(MODS.length?'\n'+MODS.map(m=>`${m.id} ${m.off?'off':m.avg.toFixed(2)+(m.half?'½':'')}`).join(' · '):''));
+ if(settings.perf)setTxt(ui.perf,'perf',`${Math.round(pf.fps)} fps · ${pf.ms.toFixed(1)} ms · ${tierName()}`+(pf.chN?`\nземля ${(pf.chSum/pf.chN).toFixed(1)}/${pf.chMax.toFixed(1)} ms · зона ${pf.zoneMs.toFixed(0)} ms · старт ${(pf.boot/1000).toFixed(1)} s`:'')+(MODS.length?'\n'+MODS.map(m=>`${m.id} ${m.off?'off':m.avg.toFixed(2)+(m.half?'½':'')}`).join(' · '):''));
 }
 let hurtT=0;
 function hurtFlash(){ui.hurt.style.opacity='1';hurtT=1;setTimeout(()=>{hurtT=0},180)}
@@ -414,7 +415,7 @@ function closeDialog(){ui.dialog.classList.add('hidden');paused=false;dlgChoices
 $('dlgChoices').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=dlgChoices[+b.dataset.i];if(!c||c.disabled)return;if(!c.keep)closeDialog();try{c.act&&c.act()}catch(err){console.error(err)}});
 function travel(){if(transitioning)return;transitioning=true;sfx('portal');ui.fade.classList.add('on');
  setTimeout(()=>{if(zoneId==='ashfield'){cycle++;for(const k in qs)qs[k]={s:0,c:0}}else qs[zoneId]={s:4,c:0};zoneId=Z.next;enterZone();save();ui.fade.classList.remove('on');showTitle();transitioning=false},520)}
-function enterZone(){Z=ZONES[zoneId];sprites.clear();chunks.clear();genZone();buildMinimapBg();P.x=Z.camp.x+70;P.y=Z.camp.y+60;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;initAtmo();updateObj();uic.boss=null;hook('zone',zoneId)}
+function enterZone(){const t0=performance.now();Z=ZONES[zoneId];sprites.clear();chunks.clear();genZone();buildMinimapBg();P.x=Z.camp.x+70;P.y=Z.camp.y+60;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;initAtmo();updateObj();uic.boss=null;hook('zone',zoneId);pf.zoneMs=performance.now()-t0}
 function showTitle(){const t=$('title');$('titleBig').textContent=Z.name;$('titleSmall').textContent=(cycle?`Круг ${ROMAN[Math.min(cycle,9)]} · `:'')+Z.quest.title;t.classList.add('hidden');void t.offsetWidth;t.classList.remove('hidden');clearTimeout(showTitle._t);showTitle._t=setTimeout(()=>t.classList.add('hidden'),3100)}
 
 /* ---------- collisions ---------- */
@@ -861,7 +862,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();key
 addEventListener('pagehide',save);
 
 /* ---------- loop ---------- */
-const pf={n:0,work:0,t0:0,fps:60,ms:0,bad:0};
+// perf counters: frame stats + ground chunk generation, zone build and boot time (see tests/perf.js)
+const pf={n:0,work:0,t0:0,fps:60,ms:0,bad:0,chN:0,chSum:0,chMax:0,zoneMs:0,boot:0};
 let last=0,raf=0,uiAcc=0,mapAcc=0;
 function loop(now){
  raf=requestAnimationFrame(loop);
@@ -890,7 +892,7 @@ async function boot(){
  load();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}resize();
  const fill=$('loadFill');fill.style.width='10%';
  await loadTextures(p=>fill.style.width=(10+p*80)+'%');
- enterZone();booted=true;hook('ready');if(settings.perf)ui.perf.classList.remove('hidden');
+ enterZone();booted=true;hook('ready');pf.boot=performance.now();if(settings.perf)ui.perf.classList.remove('hidden');
  render();drawMinimap();uiTick();fill.style.width='100%';
  setTimeout(()=>{$('loading').classList.add('done');showTitle();if(restoredFromPrev)setTimeout(()=>toast('Сейв повреждён — загружена резервная копия'),900);if(qcur()&&qcur().k==='talk'&&qs[zoneId].s===0&&!cycle&&P.level===1)setTimeout(()=>toast('Джойстик — левая часть экрана'),1800)},250);
  raf=requestAnimationFrame(loop);
@@ -931,6 +933,6 @@ const G={
 };
 globalThis.AE=G;
 globalThis.__AE={checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4004').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4005').catch(()=>{})}catch{}
 boot();
 })();

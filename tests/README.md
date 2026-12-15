@@ -31,6 +31,8 @@ It exits with code 1 if a check fails.
 
 `tests/docs-fresh.sh` builds into `_ci/` and fails if the committed `docs/` differs from it (ignoring the build timestamp), i.e. someone forgot `./build.sh`.
 
-CI (`.github/workflows/ci.yml`) runs all of this on every push.
+`tests/perf.js` checks the performance budget on a first visit: time to playable (≤ 2 s), the worst ground-chunk generation (≤ 16 ms, one frame) and the worst zone build (≤ 150 ms). `--cpu 4` emulates a slower device. Frame times are printed for reference only, because headless Chromium draws the canvas on the CPU. The same counters are in the in-game FPS overlay (Settings → «Счётчик FPS»).
+
+CI (`.github/workflows/ci.yml`) runs all of this on every push, plus a compile check of `mods/ae.d.ts`.
 
 `selftest.html` (open from the dev server) runs the static checks: files parse, versions agree, every mod is wired into `index.html` and `sw.js`.

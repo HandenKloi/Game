@@ -38,6 +38,11 @@ G.register(M);
   - Prefer sprites to complex paths for anything static.
   - Keep at most around 40 extra animated actors per zone.
 
+## Types
+
+`mods/ae.d.ts` declares the whole API (`AE.Api`, `AE.Mod`, hooks, items, panels). It is for editor support only; nothing loads it at runtime.
+Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `// @ts-check`. CI checks that the declarations compile.
+
 ## Identity, save versions, errors and frame budget
 
 - `id` (required) — key of the mod's data in the save (`mods[id]`).
@@ -84,7 +89,7 @@ G.register(M);
 - **Math:** `clamp lerp hyp rnd rng(seed)->fn h2(x,y,s) rgba(hex,a) shade(hex,k) easeOut angDiff`.
 - **Stats:** `maxHp() pDmg() armorRed()` include the filters.
 - **Items and gold:**
-  - `G.registerItem(kind, {name, color, price, desc, drawPick?(ctx,k)})`. Any registered kind can sit in `P.inv`, shows up in the bag, and can be dropped and picked up. `price` is the sell value at the trader.
+  - `G.registerItem(kind, {name, color, price, desc, drawPick?(ctx,pick)})` (`pick` is the pickup `{kind,x,y,z,t,ph,n}`; draw centred at the origin). Any registered kind can sit in `P.inv`, shows up in the bag, and can be dropped and picked up. `price` is the sell value at the trader.
   - `has(kind,n)`, `count(kind)`, `give(kind,n,quiet)` and `take(kind,n)`→bool all work with `'gold'`, `'pot'` and inventory kinds. `itemName(kind)` returns the display name.
   - `drop(kind, n, x, y)` spawns a bouncing pickup.
 - **Feedback:** `toast(text)`, `addText(x, y, text, color, size)` (world, floats up), `sfx(name)` and `burst(x, y, color, n, speed)`.

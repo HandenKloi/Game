@@ -36,6 +36,10 @@ jobs:
         run: node tests/smoke.js http://localhost:8780/
       - name: Smoke test — production bundle
         run: node tests/smoke.js http://localhost:8781/
+      - name: Performance budget (boot, ground chunks, zone build)
+        run: node tests/perf.js http://localhost:8781/
+      - name: Mod API types compile
+        run: npx -y -p typescript@5 tsc --noEmit --strict --lib dom,es2020 mods/ae.d.ts
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
