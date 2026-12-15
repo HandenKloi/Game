@@ -193,6 +193,8 @@ aethernfall_save_v40 = {
    - Settings → Variables → `PAGES_VIA_ACTIONS` = `true`.
 
    После этого `docs/` можно удалить из git (R7).
+
+   Попытка 15.12.2026: переменная выставлена, деплой упал с «Branch "claude/great-bohr-fuanlm" is not allowed to deploy to github-pages due to environment protection rules». Правило окружения в мобильной версии GitHub не редактируется, поэтому всё откатили: Pages снова берёт `docs/` из ветки, `PAGES_VIA_ACTIONS` выключена. Включать — с компьютера, начиная с правила окружения.
 8. ✅ Бюджет кадра на мод: замер в FPS-оверлее, прореживание `update` у прожорливого мода, пока FPS проседает (R8).
 
 **P2 — рост**
