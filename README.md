@@ -41,3 +41,7 @@
 
 Хостинг — GitHub Pages: Settings → Pages → Deploy from a branch → `claude/great-bohr-fuanlm` / `/docs`.
 На iPhone: открыть в Safari → «Поделиться» → «На экран Домой» — игра запускается на весь экран без панелей браузера.
+
+## Устройство и тесты
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — схема ядра и модов, сейвы, кэш, риски и дорожная карта.
+- [`tests/README.md`](tests/README.md) — автотест `tests/smoke.js` (dev и prod-бандл) и `selftest.html`.

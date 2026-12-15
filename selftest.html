@@ -1,18 +1,32 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aethernfall selftest</title>
-<body style="font:14px system-ui;background:#0b1210;color:#eee;padding:20px"><h2>Aethernfall 4.0 selftest</h2><pre id=o>Checking…</pre>
+<body style="font:14px system-ui;background:#0b1210;color:#eee;padding:20px"><h2>Aethernfall selftest</h2><pre id=o>Checking…</pre>
 <script>
-Promise.all(['game.js?v=4000','sw.js','index.html','style.css?v=4000'].map(u=>fetch(u,{cache:'no-store'}).then(r=>r.text()))).then(([j,sw,h,c])=>{
+// Static checks of the dev tree (run from the repo root). Versions are read from the files, never hardcoded.
+// For the runtime check of core + mods use tests/smoke.js.
+const MODS=['economy','quests','life','fun'];
+const get=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.text()});
+Promise.all([get('index.html'),get('sw.js'),get('style.css'),get('manifest.json')]).then(async([h,sw,c,mf])=>{
+ const tag=(h.match(/game\.js\?v=(\w+)/)||[])[1];
+ const j=await get('game.js?v='+tag);
+ const mods=await Promise.all(MODS.map(m=>get(`mods/${m}.js?v=${tag}`).catch(()=>null)));
+ const ver=(j.match(/VERSION='([\d.]+)'/)||[])[1];
+ const parses=s=>{try{new Function(s);return true}catch{return false}};
  const t=[
-  ['game.js parses',(()=>{try{new Function(j);return true}catch{return false}})()],
-  ['version 4.0.0',j.includes("VERSION='4.0.0'")],
+  ['game.js parses',parses(j)],
+  [`version ${ver} matches manifest`,!!ver&&JSON.parse(mf).version===ver],
   ['three zones',['mistwood','stonevale','ashfield'].every(z=>j.includes(z+':{'))],
   ['three bosses',['alpha:','guardian:','ember:'].every(k=>j.includes(k))],
   ['chunked ground cache',j.includes('function chunk(')],
   ['light map',j.includes('function renderLights(')],
-  ['auto quality',j.includes("autoTier=TIERS[")],
+  ['auto quality',j.includes('autoTier=TIERS[')],
   ['save v40 + v34 migration',j.includes('aethernfall_save_v40')&&j.includes('aethernfall_save_v34')],
-  ['service worker v4000',sw.includes('aethernfall-v4000')],
-  ['HUD elements',['hud','pad','minimap','sheet','dialog'].every(id=>h.includes(`id="${id}"`))],
+  ['mod API exposed as AE',j.includes('globalThis.AE')],
+  ...MODS.map((m,i)=>[`mod ${m}: loaded in index.html, file parses`,h.includes(`mods/${m}.js?v=${tag}`)&&!!mods[i]&&parses(mods[i])]),
+  [`service worker cache aethernfall-v${tag}`,sw.includes(`aethernfall-v${tag}`)],
+  ['service worker precaches mods',MODS.every(m=>sw.includes(`./mods/${m}.js?v=${tag}`))],
+  ['HUD elements',['hud','pad','minimap','sheet','dialog','dlgChoices'].every(id=>h.includes(`id="${id}"`))],
   ['safe areas',c.includes('safe-area-inset-bottom')]
- ];o.textContent=t.map(x=>(x[1]?'PASS ':'FAIL ')+x[0]).join('\n')}).catch(e=>o.textContent='FAIL '+e)
+ ];
+ o.textContent=`build tag v=${tag}\n`+t.map(x=>(x[1]?'PASS ':'FAIL ')+x[0]).join('\n');
+}).catch(e=>o.textContent='FAIL '+e)
 </script>
