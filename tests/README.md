@@ -26,6 +26,8 @@ node tests/smoke.js http://localhost:8780/ --shots /tmp/shots
 - mod robustness: a mod save is migrated to a new `version`, a broken mod is disabled after 3 errors while the game keeps running (and shows up in Settings), the "new version" banner appears when `index.html` has a newer build;
 - the service worker precaches the app shell;
 - frame budget: a mod that eats the frame gets its `update` halved and shows in the FPS overlay.
+- Frost Pass (4.4): a 4.3 save loads and its portal leads on to the pass, the pass spawns its enemies, a frost bolt slows, the leap is locked below level 7 and hits and stuns above it, the boss telegraphs ice spikes, the pass has its own music track;
+- test link `?zone=frostpass`: opens that zone at level 7 in its own save slot, the main save stays untouched, an unknown zone falls back to the main save.
 
 It exits with code 1 if a check fails.
 

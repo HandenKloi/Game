@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.4.0';
+const VERSION='4.4.1';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -131,7 +131,9 @@ function gather(n,...a){const out=[];for(const m of MODS)if(m[n]&&!m.off)try{con
 let W=innerWidth,H=innerHeight,DPR=1,Zm=1,S=1,CR=1;
 
 /* ---------- save ---------- */
-const SAVE='aethernfall_save_v40',SAVE_PREV=SAVE+'_prev';
+// test link …/?zone=frostpass: a separate save slot that starts in that zone at level 7, so a phone can check a late zone; the main save is never touched
+const TRY=(()=>{try{const z=new URLSearchParams(location.search).get('zone');return z&&Object.prototype.hasOwnProperty.call(ZONES,z)?z:null}catch{return null}})();
+const SAVE=TRY?'aethernfall_try_'+TRY:'aethernfall_save_v40',SAVE_PREV=SAVE+'_prev';
 let lastBackup=0,saveWarned=false,noSave=false,restoredFromPrev=false;
 const validSave=s=>!!(s&&typeof s==='object'&&s.p&&typeof s.p==='object');
 function saveStr(){const mods=Object.assign({},modRaw),modv=Object.assign({},modvRaw);for(const m of MODS)if(m.id&&m.save&&!m.off)try{mods[m.id]=m.save();modv[m.id]=m.version|0||1}catch(e){modFail(m,'save',e)}return JSON.stringify({v:4,zoneId,cycle,qs,mods,modv,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp)}})}
@@ -143,6 +145,7 @@ let saveT=0;const saveSoon=()=>{saveT=.8};
 function load(){
  let s=parse(store.get(SAVE));
  if(!validSave(s)){const b=parse(store.get(SAVE_PREV));if(validSave(b)){s=b;restoredFromPrev=true}else s=null}
+ if(!s&&TRY){const q={};for(let z='mistwood';z!==TRY;z=ZONES[z].next)q[z]={s:4,c:0};s={zoneId:TRY,cycle:0,qs:q,p:{level:7,gold:300,pot:5,sword:2,armor:2,inv:{herb:3,wood:3,ore:3}}}}
  if(!s){const o=parse(store.get('aethernfall_save_v34'));if(o&&o.player)s={zoneId:o.zoneId,p:{level:o.player.level,gold:o.player.gold,inv:o.player.inv}}}
  if(!s)return;
  zoneId=ZONES[s.zoneId]?s.zoneId:'mistwood';cycle=clamp(s.cycle|0,0,9);
@@ -1071,7 +1074,7 @@ async function boot(){
  await loadTextures(p=>fill.style.width=(10+p*80)+'%');
  enterZone();booted=true;hook('ready');pf.boot=performance.now();if(settings.perf)ui.perf.classList.remove('hidden');
  render();drawMinimap();uiTick();fill.style.width='100%';
- setTimeout(()=>{$('loading').classList.add('done');showTitle();if(restoredFromPrev)setTimeout(()=>toast('Сейв повреждён — загружена резервная копия'),900);if(qcur()&&qcur().k==='talk'&&qs[zoneId].s===0&&!cycle&&P.level===1)setTimeout(()=>toast('Джойстик — левая часть экрана'),1800)},250);
+ setTimeout(()=>{$('loading').classList.add('done');showTitle();if(TRY)setTimeout(()=>toast('Тестовый забег: прогресс отдельно от основного'),900);if(restoredFromPrev)setTimeout(()=>toast('Сейв повреждён — загружена резервная копия'),900);if(qcur()&&qcur().k==='talk'&&qs[zoneId].s===0&&!cycle&&P.level===1)setTimeout(()=>toast('Джойстик — левая часть экрана'),1800)},250);
  raf=requestAnimationFrame(loop);
 }
 /* ---------- public mod API ---------- */
@@ -1111,6 +1114,6 @@ const G={
 globalThis.AE=G;
 globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4010').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4011').catch(()=>{})}catch{}
 boot();
 })();

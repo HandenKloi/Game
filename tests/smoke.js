@@ -177,6 +177,21 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(bs.type==='frostlord'&&bs.spk>0,`frost: the boss spawns and telegraphs ice spikes ${JSON.stringify(bs)}`);
  check(!errs.length,`frost: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
+{ // test link ?zone=frostpass: own save slot, starts at level 7 in that zone, main save untouched
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ const boot=()=>p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ await p.goto(new URL('manifest.json',base).href);const main=JSON.stringify({zoneId:'stonevale',cycle:0,qs:{mistwood:{s:4,c:0}},p:{level:3,gold:777,inv:{}}});
+ await p.evaluate(m=>{localStorage.clear();localStorage.setItem('aethernfall_save_v40',m)},main);
+ await p.goto(new URL('?zone=frostpass',base).href);await boot();
+ const t=await p.evaluate(()=>{__AE.P.gold=5;AE.saveNow();return{zone:__AE.zone,lvl:__AE.P.level,pot:__AE.P.pot,ash:__AE.qs.ashfield.s,main:localStorage.getItem('aethernfall_save_v40'),slot:!!localStorage.getItem('aethernfall_try_frostpass')}});
+ check(t.zone==='frostpass'&&t.lvl>=7&&t.pot===5&&t.ash===4&&t.main===main&&t.slot,`try link: opens the pass at level ${t.lvl}, own slot, main save untouched`);
+ await p.goto(new URL('manifest.json',base).href);await p.goto(base);await boot();
+ const m=await p.evaluate(()=>({zone:__AE.zone,gold:__AE.P.gold}));
+ check(m.zone==='stonevale'&&m.gold===777,`try link: the plain link still loads the main save ${JSON.stringify(m)}`);
+ await p.goto(new URL('manifest.json',base).href);await p.goto(new URL('?zone=xyz',base).href);await boot();
+ check(await p.evaluate(()=>__AE.P.gold===777),'try link: an unknown zone falls back to the main save');
+ check(!errs.length,`try link: no page errors${errs.length?' — '+errs.join(' | '):''}`);
+ await c.close()}
 { // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
  const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();
  await p.goto(base);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});await p.mouse.click(420,200);
