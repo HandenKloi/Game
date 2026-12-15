@@ -98,6 +98,12 @@ declare namespace AE {
     hurt?(amount: number, src: any): void;
     perfect?(): void; dodge?(): void;
     skill?(key: 's1' | 's2' | 's3'): void;
+    /** Dungeon events: 'floor' (n), 'clear' (zoneId), 'exit' (zoneId). */
+    delve?(event: 'floor' | 'clear' | 'exit', arg: number | ZoneId): void;
+    /** A dungeon chest opened; tier 0 room, 1 arena, 2 guardian. */
+    chest?(chest: Point & { tier: number }): void;
+    /** Below ground world hooks (zone, update, draw, interact, minimap...) are skipped unless the mod opts in: true for all, or a list of hook names. */
+    dungeon?: true | string[];
     filters?: Partial<{
       maxHp(v: number): number; dmg(v: number): number; armor(v: number): number; speed(v: number): number;
       crit(v: number): number; gold(v: number): number; xp(v: number): number; ambient(hex: string): string;
@@ -183,6 +189,13 @@ declare namespace AE {
     ring(x: number, y: number, r: number, color?: GlowColor, life?: number): void;
     /** Live projectile list: push {x,y,z,vx,vy,r,dmg,life,hostile,kind,hit:[],pierce,a,src}. */
     readonly shots: any[];
+
+    // dungeons
+    /** null on the surface; floor, floors, name and done below ground. */
+    readonly dungeon: { zone: ZoneId; floor: number; floors: number; name: string; done: boolean } | null;
+    readonly dgs: Record<string, { best: number; clears: number }>;
+    /** True for a wall or a locked door below ground; always false on the surface. */
+    solidAt(x: number, y: number): boolean;
 
     // collision and placement
     addCollider(x: number, y: number, r: number): Point;

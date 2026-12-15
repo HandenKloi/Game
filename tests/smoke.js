@@ -228,6 +228,40 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(saved.w===1&&saved.chest==='phoenix',`hero: gear and upgrades are saved ${JSON.stringify(saved)}`);
  check(!errs.length,`hero: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
+{ // dungeons: gate, floors, walls, arena, chests, guardian, exit, death below, save
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=mistwood',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const g=await p.evaluate(()=>{const g=__AE.gate,c=AE.Z.camp;__AE.tp(g.x,g.y+80);return{d:Math.round(Math.hypot(g.x-c.x,g.y-c.y))}});await p.waitForTimeout(300);
+ const lab=await p.evaluate(()=>document.getElementById('use').textContent);
+ check(g.d>500&&/подземелье/.test(lab),`dungeon: each zone has a gate away from camp, the use button offers to go down ${JSON.stringify({...g,lab})}`);
+ await p.click('#use');await p.waitForTimeout(150);await p.click('#dlgChoices button');await p.waitForTimeout(1000);
+ const f1=await p.evaluate(()=>{const D=__AE.dg;return D&&{floor:D.floor,rooms:D.rooms.length,roles:D.rooms.map(r=>r.role),start:D.rooms[0].role,en:AE.enemies.filter(e=>!e.dead).length,obj:document.getElementById('objText').textContent,api:AE.dungeon}});
+ check(f1&&f1.floor===1&&f1.rooms>=5&&f1.roles.includes('end')&&f1.en>0&&/Этаж 1\/3/.test(f1.obj)&&f1.api&&f1.api.floor===1,`dungeon: the gate leads to floor 1 with rooms and enemies ${JSON.stringify(f1)}`);
+ // walls stop the player and shots; enemies out of sight don't notice her
+ const w=await p.evaluate(()=>{const D=__AE.dg,r=D.rooms[0],P=AE.P;let tx=r.x;while(tx<r.x+r.w&&(D.walk[(r.y-1)*43+tx]||D.walk[(r.y-2)*43+tx]))tx++;const X=(tx+.5)*64;__AE.tp(X,r.cy);for(let i=0;i<200;i++){P.y-=10;__AE.collide(P)}const inY=P.y>=r.y*64;const s0=AE.shots.length;AE.shots.push({x:X,y:r.y*64+20,z:20,vx:0,vy:-600,r:6,dmg:1,life:2,hostile:true,kind:'fire',a:0});__AE.update(1/60);__AE.update(.1);__AE.update(.1);return{inY,shot:AE.shots.length===s0,solid:AE.solidAt(X,r.y*64-40),floor:AE.solidAt(X,r.cy)}});
+ check(w.inY&&w.shot&&w.solid&&!w.floor,`dungeon: walls block walking and shots ${JSON.stringify(w)}`);
+ const a=await p.evaluate(()=>{const D=__AE.dg,r=D.rooms.find(r=>r.role==='arena');if(!r)return{skip:1};__AE.tp(r.cx,r.cy);for(let i=0;i<4;i++)__AE.update(1/60);const s={sealed:D.sealed===r.id,wave:D.wave};
+  const P=AE.P;for(let i=0;i<150;i++){P.x+=9;__AE.collide(P)}s.held=P.x<(r.x+r.w)*64;
+  for(let k=0;k<3;k++){for(const e of AE.enemies)if(!e.dead)AE.hitEnemy(e,1e7,0,0,false,'swing1');for(let i=0;i<50;i++)__AE.update(1/60)}
+  s.open=D.sealed===null&&r.done;s.chest=D.objs.some(o=>o.t==='chest'&&o.tier===1);return s});
+ check(a.skip||(a.sealed&&a.wave===1&&a.held&&a.open&&a.chest),`dungeon: an arena room locks its doors for two waves, then opens with a chest ${JSON.stringify(a)}`);
+ const ch=await p.evaluate(()=>{const D=__AE.dg,o=D.objs.find(o=>o.t==='chest'&&!o.open);if(!o)return{skip:1};const n0=AE.enemies.length,k0=__AE.mods.find(m=>m.id==='hero').dbg.loot.length;__AE.dgUse(o);return{open:o.open,gear:__AE.mods.find(m=>m.id==='hero').dbg.loot.length>k0}});
+ check(ch.skip||(ch.open&&ch.gear),`dungeon: a chest opens and the hero mod drops gear from it ${JSON.stringify(ch)}`);
+ await p.evaluate(()=>__AE.dgDescend());await p.waitForTimeout(800);await p.evaluate(()=>__AE.dgDescend());await p.waitForTimeout(800);
+ const gd=await p.evaluate(()=>{const D=__AE.dg;__AE.tp(D.end.cx,D.end.cy+50);for(let i=0;i<5;i++)__AE.update(1/60);const g=D.guard;return{floor:D.floor,g:g&&g.type,boss:__AE.boss===g}});
+ check(gd.floor===3&&gd.g==='lich'&&gd.boss,`dungeon: floor 3 ends with the guardian, shown as a boss ${JSON.stringify(gd)}`);
+ const dn=await p.evaluate(()=>{const D=__AE.dg;AE.hitEnemy(D.guard,1e8,0,0,false,'swing1');for(let i=0;i<5;i++)__AE.update(1/60);return{done:D.done,exit:D.objs.some(o=>o.t==='exit'),big:D.objs.some(o=>o.t==='chest'&&o.tier===2),rec:AE.dgs.mistwood,qs:__AE.qs.mistwood.s}});
+ check(dn.done&&dn.exit&&dn.big&&dn.rec&&dn.rec.clears===1&&dn.rec.best===3&&dn.qs===0,`dungeon: the guardian falls — big chest, exit, a clear on record, zone quest untouched ${JSON.stringify(dn)}`);
+ await p.evaluate(()=>__AE.dgLeave());await p.waitForTimeout(900);
+ const out=await p.evaluate(()=>({dg:AE.dungeon,near:Math.round(Math.hypot(AE.P.x-__AE.gate.x,AE.P.y-__AE.gate.y)),en:AE.enemies.length,props:AE.props.length,mods:Object.values(AE.modErrors).length,saved:JSON.parse(localStorage.getItem('aethernfall_try_mistwood')).dgs}));
+ check(!out.dg&&out.near<120&&out.en>5&&out.props>50&&out.saved.mistwood.clears===1,`dungeon: the way out returns to the gate, the overworld as it was, the clear saved ${JSON.stringify(out)}`);
+ await p.evaluate(()=>__AE.enterDungeon());await p.waitForTimeout(800);
+ await p.evaluate(()=>{const P=AE.P;P.iframes=0;P.hp=1;AE.hurtPlayer(1e7,null,true)});await p.waitForTimeout(2300);
+ const dd=await p.evaluate(()=>({dg:!!AE.dungeon,dead:AE.P.dead,camp:Math.round(Math.hypot(AE.P.x-AE.Z.camp.x,AE.P.y-AE.Z.camp.y))}));
+ check(!dd.dg&&!dd.dead&&dd.camp<150,`dungeon: dying below wakes you at the camp fire ${JSON.stringify(dd)}`);
+ check(!errs.length,`dungeon: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
 { // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
  const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();
  await p.goto(base);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});await p.mouse.click(420,200);

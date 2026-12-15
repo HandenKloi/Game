@@ -348,15 +348,10 @@ const M={id:'quests',name:'Задания',version:1,
     if(hl(o))G.glow(o.x,o.y*ISO-20,40,'gold',.18)}
    else if(storyObjActive(o)&&o.kind==='bell')sparkle(ctx,o.x,o.y,1.3)}
   for(const s of R.spots)if(!s.c.done&&vis(s.x,s.y))sparkle(ctx,s.x,s.y,s.c.id*.7);
-  for(const e of G.enemies){if(!e.elite||e.dead||!vis(e.x,e.y))continue;const sc=e.d.s||1,h=e.d.h*sc,p=.5+Math.sin(t*4+e.x*.01)*.5;
-   G.glow(e.x,e.y*ISO-h*.45,30+h*.55+p*8,'#ff4a5a',.26+p*.1);ctx.globalAlpha=.35+p*.3;ctx.strokeStyle='#ff6a5a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(e.x,e.y*ISO,(e.r+10)*(1+p*.1),(e.r+10)*.42*(1+p*.1),0,0,TAU);ctx.stroke();
-   ctx.globalAlpha=1;if(Math.random()<.25)G.part(e.x+(Math.random()-.5)*e.r*2,e.y,0,0,.6,2.4,'#ff6a5a',true,h*Math.random(),30)}
+  // elite glows and name tags are drawn by the core (4.6), so they show below ground too
   ctx.globalAlpha=1},
  overlay(ctx,W,H){const cam=G.cam,Zm=G.Zm,ISO=G.ISO,sx=x=>(x-cam.x)*Zm+W/2,sy=y=>(y-cam.y)*ISO*Zm+H/2;
   ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  for(const e of G.enemies){if(!e.elite||e.dead)continue;const x=sx(e.x),y=sy(e.y)-(e.d.h*(e.d.s||1)+16)*Zm;if(x<-60||x>W+60||y<-20||y>H+40)continue;
-   ctx.font='700 12.5px system-ui,-apple-system,sans-serif';ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillText(e.qname,x+1,y+1);ctx.fillStyle='#ffb48a';ctx.fillText(e.qname,x,y);
-   const w=46;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x-w/2-1,y+4,w+2,5);ctx.fillStyle='#e0605e';ctx.fillRect(x-w/2,y+5,w*Math.max(0,Math.min(1,e.hp/e.max)),3)}
   const n=R.npc;if(n&&Math.hypot(G.P.x-n.x,G.P.y-n.y)<190){const x=sx(n.x),y=sy(n.y)-(storyMarker(n.z)?100:72)*Zm;ctx.font='600 12px system-ui,-apple-system,sans-serif';ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(SN[n.z],x+1,y+1);ctx.fillStyle='#f1e2bf';ctx.fillText(SN[n.z],x,y)}
   const f=R.flash;if(f){const t=G.time;if(t>f.until||t<f.t0-1){R.flash=null;return}
    if(t-R.topT>.4||!R.topY){R.topT=t;R.topEl=R.topEl||document.getElementById('top');if(R.topEl){const r=R.topEl.getBoundingClientRect();R.topY=r.bottom}else R.topY=60}

@@ -58,8 +58,11 @@ const ACH=[
  {id:'trial1',n:'Испытуемая',d:'Медаль у камня испытаний',ok:()=>ZIDS.some(z=>tier(S.trial[z]|0)>=1)},
  {id:'trialgold',n:'Золотой круг',d:'Золотая медаль в испытании',ok:()=>ZIDS.some(z=>tier(S.trial[z]|0)>=3)},
  {id:'dig1',n:'Кладоискательница',d:'Выкопать клад',ok:()=>S.digs>=1},
- {id:'dig5',n:'Охотница за сокровищами',d:'Выкопать 5 кладов',ok:()=>S.digs>=5,p:()=>`${Math.min(S.digs,5)}/5`}
+ {id:'dig5',n:'Охотница за сокровищами',d:'Выкопать 5 кладов',ok:()=>S.digs>=5,p:()=>`${Math.min(S.digs,5)}/5`},
+ {id:'dg1',n:'Спуск во тьму',d:'Пройти подземелье до конца',ok:()=>dgClears()>=1},
+ {id:'dgall',n:'Хозяйка глубин',d:'Пройти все четыре подземелья',ok:()=>ZIDS.every(z=>((G.dgs||{})[z]||{}).clears>0),p:()=>`${ZIDS.filter(z=>((G.dgs||{})[z]||{}).clears>0).length}/4`}
 ];
+const dgClears=()=>{let n=0;const d=G.dgs||{};for(const k in d)n+=d[k].clears|0;return n};
 function checkAch(){let k=0;for(const a of ACH)if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=1;const n=a.n;setTimeout(()=>{G.toast(`Достижение · ${n}`);snd.ach();const P=G.P;G.burst(P.x,P.y,'gold',16,150)},400+k++*900)}if(k)G.save()}
 
 /* ---------- sound ---------- */
@@ -480,6 +483,7 @@ const M={id:'fun',name:'Развлечения',version:1,
   const sh=findShore();if(sh)cand(sh,76,G.Z.ponds.some(p=>p===sh.p&&p.lava)?'Рыбачить в лаве':'Рыбачить',startFish,-14)},
  kill(e){if(e.funTrial&&T&&T.cd<=0)trialKill(e);if(e.boss||rnd()<.02)G.drop('map',1,e.x,e.y)},
  collect(k){if(k==='map'&&!S.hint){S.hint=1;setTimeout(()=>G.toast('Карта сокровищ · откройте «Трофеи» в меню'),300)}},
+ delve(ev){if(ev==='clear')checkAch()},
  die(){if(F){F=null}if(Dg){Dg=null}release();if(T)endTrial(false,'Испытание провалено')},
  ground(c,vis){const Z=G.Z;
   if(stone&&vis(stone.x,stone.y+60)){c.strokeStyle=G.rgba(Z.pal.accent,T?.28:.12);c.lineWidth=2;c.beginPath();c.ellipse(stone.x,stone.y*ISO,62,62*ISO,0,0,TAU);c.stroke();

@@ -127,12 +127,12 @@ function makeChampion(e){if(e.boss||e.champ||e.summoned||e.elite)return;e.d=Obje
 function tagNew(){for(const e of G.enemies){if(e._hr)continue;e._hr=1;if(!e.boss&&!e.summoned&&!e.elite&&!e.funTrial&&rnd()<.07+G.cycle*.03)makeChampion(e)}}
 
 /* ---------- combat effects ---------- */
-const NOPROC={bleed:1,storm:1,thorns:1,gale:1};
+const NOPROC={bleed:1,storm:1,thorns:1,gale:1,trap:1};
 function lightning(from,dmg){let best=null,bd=230;for(const o of G.enemies){if(o===from||o.dead)continue;const d=Math.hypot(o.x-from.x,o.y-from.y);if(d<bd){bd=d;best=o}}
  if(!best)return;bolts.push({x1:from.x,y1:from.y,x2:best.x,y2:best.y,t:0});G.hitEnemy(best,dmg,60,Math.atan2(best.y-from.y,best.x-from.x),false,'storm');G.sfx('spark')}
 const bolts=[];
 function slowE(e,dur){if(!e._sd){if(e.d===G.ET[e.type])e.d=Object.assign({},e.d);e._sd=e.d.spd;e.d.spd*=.55}e.slowUntil=G.time+dur}
-const M={id:'hero',name:'Герой: таланты и снаряжение',version:1,
+const M={id:'hero',name:'Герой: таланты и снаряжение',version:1,dungeon:true,
  init(){G.registerItem('essence',{name:'Эссенция',color:'#c9a0ff',price:4,desc:'Остаток разобранных вещей. Нужна для улучшения снаряжения',drawPick(c){c.fillStyle='#7a4ab8';c.beginPath();c.moveTo(0,-8);c.lineTo(6,0);c.lineTo(0,8);c.lineTo(-6,0);c.closePath();c.fill();c.fillStyle='#d9b8ff';c.beginPath();c.moveTo(0,-5);c.lineTo(3,0);c.lineTo(0,2);c.lineTo(-3,0);c.closePath();c.fill()}});
   G.addTab({id:'hero',label:'Герой',html:heroHTML,click:heroClick});css()},
  load(d){if(!d||typeof d!=='object')return;
@@ -152,7 +152,7 @@ const M={id:'hero',name:'Герой: таланты и снаряжение',ver
   tagNew();
   // bleeding enemies take a tick every 0.5 s
   for(const e of G.enemies){if(!e.bleed||e.dead)continue;e.bleed.t-=dt;e.bleed.n-=dt;if(e.bleed.n<=0){e.bleed.n=.5;G.hitEnemy(e,e.bleed.dps*.5,0,0,false,'bleed')}if(e.bleed.t<=0)e.bleed=null}
-  for(let i=loot.length-1;i>=0;i--){const l=loot[i];l.t+=dt;if(l.z>0||l.vz>0){l.vz-=620*dt;l.z=Math.max(0,l.z+l.vz*dt);if(l.z===0)l.vz=l.vz<-60?-l.vz*.3:0;l.x+=l.vx*dt;l.y+=l.vy*dt;const f=Math.exp(-dt*2.5);l.vx*=f;l.vy*=f}
+  for(let i=loot.length-1;i>=0;i--){const l=loot[i];l.t+=dt;if(l.z>0||l.vz>0){l.vz-=620*dt;l.z=Math.max(0,l.z+l.vz*dt);if(l.z===0)l.vz=l.vz<-60?-l.vz*.3:0;l.x+=l.vx*dt;l.y+=l.vy*dt;if(G.solidAt(l.x,l.y)){l.x-=l.vx*dt;l.y-=l.vy*dt;l.vx*=-.4;l.vy*=-.4}const f=Math.exp(-dt*2.5);l.vx*=f;l.vy*=f}
    if(l.t>.6&&!p.dead&&Math.hypot(p.x-l.x,p.y-l.y)<34&&pickLoot(l))loot.splice(i,1)}
   for(let i=blasts.length-1;i>=0;i--){const b=blasts[i];b.t+=dt;if(b.t>=1){blasts.splice(i,1);G.shockwave(b.x,b.y,110);G.ring(b.x,b.y,110,'fire',.4);G.burst(b.x,b.y,'fire',24,220,true,3,10);G.shake(7);G.sfx('slam');if(!p.dead&&Math.hypot(p.x-b.x,p.y-b.y)<110+p.r)G.hurtPlayer(b.dmg,b,true)}}
   for(let i=bolts.length-1;i>=0;i--){bolts[i].t+=dt;if(bolts[i].t>.25)bolts.splice(i,1)}
@@ -172,6 +172,8 @@ const M={id:'hero',name:'Герой: таланты и снаряжение',ver
  hurt(amt,src){const s=st();if(!src||src.dk!=='enemy')return;
   if(s.thorns>0&&!src.dead&&Math.hypot(src.x-P().x,src.y-P().y)<180)G.hitEnemy(src,amt*s.thorns,40,Math.atan2(src.y-P().y,src.x-P().x),false,'thorns');
   if(src.champ){if(src.champ.includes('vamp')&&!src.dead){src.hp=Math.min(src.max,src.hp+amt*1.5);G.addText(src.x,src.y-70,'+'+R(amt*1.5),'#ff6a7a',13)}if(src.champ.includes('frost'))G.chill()}},
+ // dungeon chests: one item, better with the chest tier (0 room, 1 arena, 2 guardian)
+ chest(o){const w=[[30,45,20,5,0],[0,40,40,17,3],[0,0,45,40,15]][o.tier|0]||[30,45,20,5,0];for(let i=0;i<(o.tier===2?2:1);i++)dropItem(makeItem(rollRarity(w),itemLevel()+(o.tier|0)),o.x,o.y+12)},
  kill(e){if(e.champ&&e.champ.includes('blast'))blasts.push({x:e.x,y:e.y,t:0,dmg:e.dmg*1.6});rollDrop(e);
   if(e.champ)G.toast(`Чемпион повержен: ${e.qname}`)},
  perfect(){const r=tr('rhythm');if(r)G.heal(G.maxHp()*.05*r)},

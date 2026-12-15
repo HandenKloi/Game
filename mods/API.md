@@ -81,7 +81,13 @@ Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `
 | `hurt(amount, src)` | the player took damage; `src` is the enemy (`src.dk==='enemy'`), a shot or `null` |
 | `perfect()` / `dodge()` | a perfect dodge / any dodge |
 | `skill(key)` | a skill fired (`'s1'`, `'s2'`, `'s3'`) |
+| `delve(event, arg)` | dungeon events: `'floor'` (floor number), `'clear'` and `'exit'` (zone id) |
+| `chest(o)` | a dungeon chest opened: `{x, y, tier}` (0 room, 1 arena, 2 guardian) |
 | `filters: {name: (value)=>value}` | stat pipelines: `maxHp`, `dmg`, `armor` (0–0.75 reduction), `speed` (multiplier, base 1), `crit` (chance, base .1), `gold` (per-pickup amount), `xp` (per-gain amount), `ambient` (light-map ambient hex colour), `critMul` (base 1.8), `dmgVs(v, enemy, src)` (damage against one enemy), `taken(v, src)` (damage the player takes, after armor), `lethal(0)` (return hp > 0 to survive a killing blow; the first mod that does wins), `cd(v, key)` (cooldown multiplier, clamped 0.3–2), `stRegen` and `regen` (multipliers of stamina and out-of-combat health regen) |
+
+### Dungeons and your mod
+
+Below ground the overworld is kept in a snapshot and your mod's objects aren't there. The core skips your **world hooks** (`zone ready update ground draw lights emissive overlay interact minimap npcChoices`) while `G.dungeon` is set, unless you opt in: `dungeon: true` (all of them) or `dungeon: ['update','overlay']` (just those). Everything else (`save`, `kill`, `hit`, `hurt`, `chest`, `delve`, filters except `ambient`) keeps running. `G.solidAt(x, y)` tells walls and locked doors apart from floor. When the player comes back up, nothing is regenerated and `zone` is not called again.
 
 ## State and helpers on `G` (= `globalThis.AE`)
 
