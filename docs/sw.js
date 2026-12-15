@@ -1,5 +1,5 @@
-const CACHE_NAME='aethernfall-2612151747';
-const CORE=['./','./index.html','./style.css?v=2612151747','./game.js?v=2612151747','./manifest.json?v=2612151747',
+const CACHE_NAME='aethernfall-2612151849';
+const CORE=['./','./index.html','./style.css?v=2612151849','./game.js?v=2612151849','./manifest.json?v=2612151849',
  './assets/textures/grass.png','./assets/textures/dirt.png','./assets/textures/stone.png','./assets/textures/water.png',
  './assets/icon-192.png','./assets/icon-512.png','./assets/apple-touch-icon.png','./assets/splash.webp'];
 
@@ -15,13 +15,16 @@ self.addEventListener('activate',event=>{
   .then(()=>self.clients.claim()));
 });
 
-// App shell: network first, cache fallback. Images: cache first.
+// App shell: network first, cache fallback. Images and sound effects: cache first.
+// Music streams through <audio>, which asks for byte ranges; Safari only plays a 206 answer, so music
+// (and any range request) goes straight to the network and the browser's HTTP cache.
 self.addEventListener('fetch',event=>{
  const req=event.request;
  if(req.method!=='GET')return;
  const url=new URL(req.url);
  if(url.origin!==location.origin)return;
- if(/\.(png|jpg|jpeg|webp|svg|ico)$/i.test(url.pathname)){
+ if(req.headers.has('range')||url.pathname.includes('/audio/music/'))return;
+ if(/\.(png|jpg|jpeg|webp|svg|ico|mp3)$/i.test(url.pathname)){
   event.respondWith(caches.match(req).then(hit=>hit||fetch(req).then(res=>{
    if(res.ok){const copy=res.clone();caches.open(CACHE_NAME).then(c=>c.put(req,copy))}
    return res;

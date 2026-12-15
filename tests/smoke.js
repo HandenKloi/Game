@@ -130,6 +130,25 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  if(shots)await p.screenshot({path:`${shots}/ios-settings.png`});
  check(errs.length===0,`ios: no page errors${errs.length?' — '+errs.join(' | '):''}`);
  await c.close()}
+{ // audio: CC0 samples decode after the first tap, zone music streams and follows the zone, levels persist
+ const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();const bad=[],errs=[];
+ p.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url())});p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(base);await p.evaluate(()=>localStorage.setItem('aef_settings_v4',JSON.stringify({sound:true})));await p.reload();
+ await p.waitForFunction(()=>globalThis.AE&&AE.booted&&document.getElementById('loading').classList.contains('done'),null,{timeout:15000});await p.waitForTimeout(400);await p.mouse.click(200,200);
+ await p.waitForFunction(()=>{const a=__AE.audio;return a.want>=40&&a.loaded===a.want},null,{timeout:15000}).catch(()=>{});
+ await p.waitForTimeout(1500);let a=await p.evaluate(()=>__AE.audio);
+ check(a.on&&a.loaded>=40&&a.loaded===a.want,`audio: ${a.loaded}/${a.want} sounds decoded after the first tap`);
+ check(a.music==='mistwood'&&a.src.some(s=>/^mistwood\.mp3:[1-9]/.test(s))&&a.amb.includes('fire'),`audio: forest music playing, campfire crackle on ${JSON.stringify(a)}`);
+ await p.evaluate(()=>__AE.go('stonevale'));await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
+ check(a.music==='stonevale'&&a.src.some(s=>/^stonevale\.mp3:[0-9]/.test(s))&&a.src.some(s=>/:paused$/.test(s)),`audio: zone change crossfades to the valley track, old one stops ${JSON.stringify(a.src)}`);
+ await p.evaluate(()=>AE.openSheet('set'));await p.click('button[data-s="music"][data-v="0"]');await p.evaluate(()=>AE.closeSheet());await p.waitForTimeout(3000);
+ a=await p.evaluate(()=>__AE.audio);const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('aef_settings_v4')));
+ check(a.music===null&&a.src.every(s=>/:paused$/.test(s))&&st.music===0&&st.sfx===2&&!('sound' in st),`audio: music off stops it and is saved ${JSON.stringify(st)}`);
+ await p.evaluate(()=>localStorage.setItem('aef_settings_v4',JSON.stringify({sound:false})));await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const mg=await p.evaluate(()=>({sfx:__AE.settings.sfx,music:__AE.settings.music}));
+ check(mg.sfx===0&&mg.music===0,`audio: old "sound off" migrates to music and sounds off ${JSON.stringify(mg)}`);
+ check(!bad.length&&!errs.length,`audio: no failed requests or page errors${bad.length||errs.length?' — '+bad.concat(errs).slice(0,5).join(' | '):''}`);
+ await c.close()}
 { // frame budget: a mod that eats the frame gets its update halved and shows in the perf overlay
  const c=await b.newContext({viewport:{width:852,height:393}});const p=await c.newPage();
  await p.goto(base);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});await p.mouse.click(420,200);

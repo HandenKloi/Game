@@ -65,18 +65,18 @@ function checkAch(){let k=0;for(const a of ACH)if(!S.ach[a.id]&&a.ok()){S.ach[a.
 /* ---------- sound ---------- */
 const snd={
  cast:()=>G.play((t,n)=>n(.3,1900,.7,.13)),
- plop:lava=>G.play((t,n)=>{if(lava){t(150,70,.22,'sine',.1);n(.35,520,.6,.14)}else{t(430,140,.12,'sine',.09);n(.12,1100,1.2,.12)}}),
+ plop:lava=>(!lava&&G.sample('plop',.7))||G.play((t,n)=>{if(lava){t(150,70,.22,'sine',.1);n(.35,520,.6,.14)}else{t(430,140,.12,'sine',.09);n(.12,1100,1.2,.12)}}),
  nib:()=>G.play(t=>t(640,420,.06,'sine',.04)),
- bite:()=>G.play((t,n)=>{n(.3,900,.8,.24);t(990,0,.1,'triangle',.07);t(1320,0,.12,'triangle',.06,.07)}),
+ bite:()=>(G.sample('splash',.7),G.play((t,n)=>{n(.3,900,.8,.24);t(990,0,.1,'triangle',.07);t(1320,0,.12,'triangle',.06,.07)})),
  hook:()=>G.play(t=>t(260,640,.12,'square',.045)),
  click:()=>G.play(t=>t(1500+rnd()*300,0,.025,'square',.014)),
  snap:()=>G.play((t,n)=>{t(520,140,.24,'sawtooth',.05);n(.18,2400,1.5,.1)}),
  early:()=>G.play(t=>t(300,200,.12,'triangle',.05)),
  catch:rare=>G.play(t=>{const f=rare?[523,659,784,1046,1318]:[523,659,784];f.forEach((v,i)=>t(v,0,.24,'triangle',.07,i*.08))}),
- dice:()=>G.play((t,n)=>{n(.05,2200+rnd()*1800,3,.16);n(.04,3200+rnd()*900,3,.1,.03)}),
- dig:()=>G.play((t,n)=>{n(.16,380,.8,.3);t(120,60,.12,'sine',.12)}),
+ dice:()=>G.sample('wood',.45,1.4)||G.play((t,n)=>{n(.05,2200+rnd()*1800,3,.16);n(.04,3200+rnd()*900,3,.1,.03)}),
+ dig:()=>G.sample('slam',.4,1.3)||G.play((t,n)=>{n(.16,380,.8,.3);t(120,60,.12,'sine',.12)}),
  chest:()=>G.play(t=>[392,523,659,880].forEach((f,i)=>t(f,0,.26,'triangle',.07,i*.07))),
- gong:()=>G.play((t,n)=>{t(147,0,1.4,'sine',.15);t(220,0,1.1,'sine',.07);n(.5,300,.6,.08)}),
+ gong:()=>G.sample('gong',.8)||G.play((t,n)=>{t(147,0,1.4,'sine',.15);t(220,0,1.1,'sine',.07);n(.5,300,.6,.08)}),
  beep:hi=>G.play(t=>t(hi?1046:660,0,.14,'square',.035)),
  ach:()=>G.play(t=>[659,880,1175].forEach((f,i)=>t(f,0,.3,'sine',.07,i*.1))),
  spawn:()=>G.play((t,n)=>{t(220,110,.35,'sine',.06);n(.3,700,.7,.08)})

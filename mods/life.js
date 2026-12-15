@@ -372,6 +372,7 @@ function mkGrad(col,a0){const c=document.createElement('canvas');c.width=4;c.hei
 function updWeather(dt){
  if(W8.k){W8.t+=dt;W8.amt=Math.min(1,W8.t/6,(W8.dur-W8.t)/6);if(W8.t>=W8.dur){W8.k=null;W8.amt=0;W8.next=100+rnd()*110}}
  else{W8.next-=dt;if(W8.next<=0)startWeather(pick(W8K[zid]||['rain']),45+rnd()*30)}
+ if(G.amb)G.amb('rain',W8.k==='rain'?W8.amt*.8:0);
  if(!W8.k)return;const Wd=G.W,Hd=G.H;
  for(const d of DROPS){if(W8.k==='rain'){d.y+=dt*(700*d.s)/Hd;d.x+=dt*(120*d.s)/Wd}else if(W8.k==='dust'){d.x+=dt*(520+300*d.s)/Wd;d.y+=dt*(Math.sin(G.time*2+d.l)*30)/Hd}else if(W8.k==='ash'){d.y+=dt*(32+26*d.s)/Hd;d.x+=dt*(Math.sin(G.time*.8+d.l)*20+10)/Wd}else{d.x+=dt*(90+90*d.s)/Wd;d.y-=dt*(70+80*d.s)/Hd}
   if(d.y>1.05){d.y-=1.1;d.x=rnd()*1.2-.1}else if(d.y<-.05){d.y+=1.1;d.x=rnd()*1.2-.2}if(d.x>1.05){d.x-=1.15;d.y=rnd()}}

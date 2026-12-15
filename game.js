@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.3.0';
+const VERSION='4.3.1';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -18,9 +18,10 @@ const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
 
 /* ---------- settings & quality ---------- */
-const QUAL={low:{fin:0,bloom:0,res:1,light:0,atmo:12,decal:.55,parts:110,chunk:.75},mid:{fin:1,bloom:0,res:1.5,light:1,atmo:24,decal:1,parts:200,chunk:1.15},high:{fin:1,bloom:1,res:2,light:1,atmo:38,decal:1.3,parts:300,chunk:1.5}};
+const QUAL={low:{fin:0,res:1,light:0,atmo:12,decal:.55,parts:110,chunk:.75},mid:{fin:1,res:1.5,light:1,atmo:24,decal:1,parts:200,chunk:1.15},high:{fin:1,res:2,light:1,atmo:38,decal:1.3,parts:300,chunk:1.5}};
 const TIERS=['low','mid','high'];
-const settings=Object.assign({quality:'auto',fps:60,sound:true,shake:true,perf:false},parse(store.get('aef_settings_v4')));
+const settings=Object.assign({quality:'auto',fps:60,sfx:2,music:2,shake:true,perf:false},parse(store.get('aef_settings_v4')));
+if('sound' in settings){if(settings.sound===false)settings.sfx=settings.music=0;delete settings.sound}// 4.3.1: one sound switch became music + sfx levels
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||4;
 let autoTier=mem&&mem<=2?'low':(ios||cores>=6)?'high':'mid';
@@ -289,13 +290,76 @@ function paintGround(g,x0,y0){
   edgeG(0,0,90,0,0,y0,90,CH);edgeG(WW,0,WW-90,0,WW-90,y0,90,CH);edgeG(0,0,0,70,x0,0,CH,70);edgeG(0,WI,0,WI-70,x0,WI-70,CH,70)}
 }
 
-/* ---------- audio ---------- */
-const A={c:null,out:null,nb:null,last:{}};
-function audioInit(){if(A.c||!settings.sound)return;try{const C=window.AudioContext||window.webkitAudioContext;A.c=new C();A.out=A.c.createGain();A.out.gain.value=.55;A.out.connect(A.c.destination);const b=A.c.createBuffer(1,A.c.sampleRate*.6,A.c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1;A.nb=b}catch{A.c=null}}
-function tone(f1,f2,dur,type,vol,dl=0){const c=A.c,t=c.currentTime+dl,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(A.out);o.start(t);o.stop(t+dur+.03)}
-function noise(dur,f,q,vol,dl=0){const c=A.c,t=c.currentTime+dl,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=A.nb;fl.type='bandpass';fl.frequency.setValueAtTime(f,t);fl.frequency.exponentialRampToValueAtTime(Math.max(80,f*.5),t+dur);fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(A.out);s.start(t);s.stop(t+dur+.02)}
-const SFX={swing:()=>noise(.13,2600,1.1,.22),hit:()=>{tone(170,60,.11,'square',.07);noise(.08,900,1,.25)},kill:()=>{tone(220,45,.28,'sawtooth',.05);noise(.22,520,.8,.18)},hurt:()=>{tone(170,70,.22,'sawtooth',.09);noise(.1,700,1,.15)},dodge:()=>noise(.2,1300,.7,.16),coin:()=>{tone(1320,0,.07,'triangle',.05);tone(1760,0,.09,'triangle',.045,.05)},pick:()=>tone(620,980,.12,'triangle',.07),lvl:()=>[523,659,784,1046].forEach((f,i)=>tone(f,0,.22,'triangle',.07,i*.08)),quest:()=>[392,523,659].forEach((f,i)=>tone(f,0,.2,'sine',.08,i*.09)),spin:()=>noise(.42,1700,.6,.22),spark:()=>tone(900,1900,.16,'sine',.06),slam:()=>{tone(95,30,.45,'sine',.24);noise(.32,300,.7,.22)},perfect:()=>{tone(880,1760,.28,'sine',.08);tone(1320,0,.2,'triangle',.04,.06)},portal:()=>tone(220,880,.7,'sine',.08),shot:()=>noise(.1,3200,2,.08),fire:()=>noise(.25,600,.6,.12),death:()=>tone(300,55,.9,'sawtooth',.08),potion:()=>tone(480,960,.25,'sine',.08),deny:()=>tone(220,180,.12,'square',.04),boss:()=>{tone(70,50,1.1,'sawtooth',.08);tone(105,70,1.1,'sine',.1)}};
-function sfx(n){if(!settings.sound||!A.c)return;const now=performance.now();if(now-(A.last[n]||0)<45)return;A.last[n]=now;if(A.c.state==='suspended')A.c.resume();try{SFX[n]()}catch{}}
+/* ---------- audio ----------
+   Graph: samples/synth → sfx bus ─┬────────────→ mix → compressor → master → speakers
+                                   └→ reverb send ┘
+          ambience loops → amb bus → mix;  music (<audio> + MediaElementSource, crossfaded pair) → music bus → mix.
+   Samples (CC0, assets/audio/CREDITS.md) decode after the first tap; until then, and for any name without a
+   sample, the old oscillator synth plays. Music streams from <audio> instead of a decoded buffer: a 160 s
+   stereo track decodes to ~56 MB, too much for an iPhone. */
+const AU='assets/audio/',LV=[0,.45,1];
+const SAMP={swing:['swing1','swing2','swing3'],hit:['hit1','hit2','hit3','hit4'],metal:['metal1','metal2','metal3'],slam:['slam1','slam2'],coin:['coin1','coin2','coin3'],cloth:['cloth1','cloth2'],pick:['pick1','pick2'],potion:['potion1','potion2'],magic:['magic'],spell:['spell'],bell:['bell'],gong:['gong'],ring:['ring'],click:['click'],unsheathe:['unsheathe'],step:['step1','step2','step3','step4','step5','step6'],boss:['boss'],growl:['growl'],splash:['splash'],plop:['plop'],wood:['wood']};
+const AMB=['fire','rain'];
+const A={c:null,sfx:null,mus:null,amb:null,vs:null,nb:null,last:{},buf:{},loaded:0,want:0,amb0:{},ambs:{},m:{cur:null,el:[],g:[],i:0,hold:0},on:false};
+const audioOn=()=>settings.sfx>0||settings.music>0;
+function audioInit(){
+ if(A.c){if(A.c.state!=='running'&&audioOn()&&!document.hidden)A.c.resume().catch(()=>{});
+  // iOS refused a music start outside a tap: retry it inside this one
+  const m=A.m;if(m.blocked!=null&&m.cur){const i=m.blocked;m.blocked=null;m.el[i].play().catch(()=>{m.blocked=i})}return}
+ if(!audioOn())return;
+ try{const C=window.AudioContext||window.webkitAudioContext,c=A.c=new C();
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.knee.value=8;comp.ratio.value=4;comp.attack.value=.004;comp.release.value=.22;
+  const master=c.createGain();master.gain.value=.9;comp.connect(master);master.connect(c.destination);
+  const bus=()=>{const g=c.createGain();g.connect(comp);return g};A.sfx=bus();A.amb=bus();A.mus=bus();
+  // short room reverb from a generated impulse: gives hits a body instead of a dry click
+  const len=c.sampleRate*1.1|0,ir=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(rnd()*2-1)*Math.pow(1-i/len,3.2)}
+  const cv=c.createConvolver();cv.buffer=ir;A.vs=c.createGain();A.vs.gain.value=.22;A.vs.connect(cv);cv.connect(A.sfx);
+  const b=c.createBuffer(1,c.sampleRate*.6,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=rnd()*2-1;A.nb=b;
+  // two <audio> elements for crossfades; play() is primed inside this tap so iOS lets them start later
+  for(let i=0;i<2;i++){const el=new Audio();el.loop=true;el.preload='none';const g=c.createGain();g.gain.value=0;try{c.createMediaElementSource(el).connect(g);g.connect(A.mus)}catch{A.m.raw=true}A.m.el.push(el);A.m.g.push(g)}
+  audioLevels();if(c.state==='suspended')c.resume().catch(()=>{});loadSounds();
+  // start the zone track inside this tap; prime the second element with a blip of silence for later crossfades
+  musicTick(0);const el=A.m.el[A.m.i^1];el.src=silentWav();el.play().then(()=>el.pause()).catch(()=>{});
+ }catch(e){console.warn('audio',e);A.c=null}}
+function audioLevels(){if(!A.c)return;const dk=paused?.45:1,key=settings.sfx*10+settings.music+dk;if(A.lv===key)return;A.lv=key;const t=A.c.currentTime;A.sfx.gain.setTargetAtTime(LV[settings.sfx|0],t,.05);A.amb.gain.setTargetAtTime(LV[settings.sfx|0]*.7*dk,t,.3);A.mus.gain.setTargetAtTime(LV[settings.music|0]*.55*dk,t,.3)}
+function loadSounds(){if(A.want)return;const dec=ab=>new Promise((ok,no)=>A.c.decodeAudioData(ab,ok,no));
+ const get=(k,path)=>{A.want++;fetch(AU+path).then(r=>{if(!r.ok)throw new Error(r.status+' '+path);return r.arrayBuffer()}).then(dec).then(b=>{A.buf[k]=b;A.loaded++}).catch(e=>console.warn('audio',e.message||e))};
+ for(const k in SAMP)for(const f of SAMP[k])get(f,`sfx/${f}.mp3`);for(const k of AMB)get('amb:'+k,`amb/${k}.mp3`)}
+function tone(f1,f2,dur,type,vol,dl=0){vol*=.6;const c=A.c,t=c.currentTime+dl,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(A.sfx);o.start(t);o.stop(t+dur+.03)}
+function noise(dur,f,q,vol,dl=0){vol*=.6;const c=A.c,t=c.currentTime+dl,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=A.nb;fl.type='bandpass';fl.frequency.setValueAtTime(f,t);fl.frequency.exponentialRampToValueAtTime(Math.max(80,f*.5),t+dur);fl.Q.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl);fl.connect(g);g.connect(A.sfx);s.start(t);s.stop(t+dur+.02)}
+// one sample from a set, with ±6% pitch and ±10% level so repeats never sound identical; false if not loaded yet
+function samp(k,vol=1,rate=1,dl=0,verb=1){const L=SAMP[k],b=L&&A.buf[L[rnd()*L.length|0]];if(!b)return false;const c=A.c,s=c.createBufferSource(),g=c.createGain();s.buffer=b;s.playbackRate.value=rate*(.94+rnd()*.12);g.gain.value=vol*(.9+rnd()*.2);s.connect(g);g.connect(A.sfx);if(verb)g.connect(A.vs);s.start(c.currentTime+dl);return true}
+const SFX={swing:()=>samp('swing',.5)||noise(.13,2600,1.1,.22),hit:()=>{if(!samp('hit',.85))tone(170,60,.11,'square',.07),noise(.08,900,1,.25)},metal:()=>samp('metal',.55),
+ kill:()=>{if(!samp('slam',.55,1.15))noise(.22,520,.8,.18);tone(220,45,.28,'sawtooth',.04)},hurt:()=>{if(!samp('hit',.95,.7))noise(.1,700,1,.15);tone(170,70,.22,'sawtooth',.07)},
+ dodge:()=>samp('cloth',.75,1.15)||noise(.2,1300,.7,.16),coin:()=>samp('coin',.55)||(tone(1320,0,.07,'triangle',.05),tone(1760,0,.09,'triangle',.045,.05)),
+ pick:()=>samp('pick',.8)||tone(620,980,.12,'triangle',.07),lvl:()=>{samp('gong',.6);[523,659,784,1046].forEach((f,i)=>tone(f,0,.22,'triangle',.07,i*.08))},
+ quest:()=>samp('bell',.55)||[392,523,659].forEach((f,i)=>tone(f,0,.2,'sine',.08,i*.09)),spin:()=>{if(samp('swing',.7,.75))samp('swing',.5,.9,.12);else noise(.42,1700,.6,.22)},
+ spark:()=>samp('magic',.4,1.3)||tone(900,1900,.16,'sine',.06),slam:()=>{samp('slam',.9,.8);tone(95,30,.45,'sine',.24)},perfect:()=>samp('ring',.55)||(tone(880,1760,.28,'sine',.08),tone(1320,0,.2,'triangle',.04,.06)),
+ portal:()=>samp('spell',.55)||tone(220,880,.7,'sine',.08),shot:()=>samp('swing',.3,1.7,0,0)||noise(.1,3200,2,.08),fire:()=>samp('magic',.45,.8)||noise(.25,600,.6,.12),
+ death:()=>{samp('slam',1,.6);tone(300,55,.9,'sawtooth',.08)},potion:()=>samp('potion',.7)||tone(480,960,.25,'sine',.08),deny:()=>samp('click',.5,1,0,0)||tone(220,180,.12,'square',.04),
+ boss:()=>{samp('boss',.9);samp('growl',.6,.85,.15);tone(70,50,1.1,'sine',.1)},draw:()=>samp('unsheathe',.45)};
+function sfx(n){if(!settings.sfx||!A.c)return;const now=performance.now();if(now-(A.last[n]||0)<45)return;A.last[n]=now;if(A.c.state==='suspended')A.c.resume().catch(()=>{});try{SFX[n]()}catch{}}
+// footsteps on the planted foot of the walk cycle; quieter and lower off the road (grass)
+let stepN=0;function stepTick(){if(!A.c||!settings.sfx||!P.moving||P.dashT>0)return;const n=Math.floor(P.phase/Math.PI-.5);if(n===stepN)return;stepN=n;const road=roadDist(P.x,P.y)<34;samp('step',road?.3:.2,road?1:.82,0,0)}
+// looping ambience: callers set a target level each frame (0..1); the tick ramps toward it
+function amb(k,v){A.amb0[k]=v}
+function ambTick(){
+ if(camp.fire){const d=hyp(P.x-camp.fire.x,P.y-camp.fire.y);amb('fire',clamp(1-(d-50)/480,0,1)*.85)}
+ const t=A.c.currentTime;for(const k of AMB){const v=A.amb0[k]||0,b=A.buf['amb:'+k];let s=A.ambs[k];
+  if(v>.01&&!s&&b){const src=A.c.createBufferSource(),g=A.c.createGain();src.buffer=b;src.loop=true;src.loopStart=.03;src.loopEnd=b.duration-.03;g.gain.value=0;src.connect(g);g.connect(A.amb);src.start(t,rnd()*b.duration*.8);s=A.ambs[k]={src,g,v:0}}
+  if(!s)continue;if(Math.abs(s.v-v)>.02||(v<=.01&&s.v>0)){s.v=v>.01?v:0;s.g.gain.setTargetAtTime(s.v,t,.4)}
+  if(s.v>0)s.off=0;else if(!s.off)s.off=t;else if(t-s.off>2){try{s.src.stop()}catch{}delete A.ambs[k]}}}
+// zone track, or the boss track while a boss fight is on screen (held 4 s so a step out of range doesn't flip it)
+function musicTick(dt){const m=A.m;let want=null;
+ if(settings.music&&!document.hidden){if(uic.boss)m.hold=4;else m.hold=Math.max(0,m.hold-dt);want=m.hold>0&&boss&&!boss.dead?'boss':zoneId}
+ if(want===m.cur)return;m.cur=want;const t=A.c.currentTime,o=m.i;
+ m.g[o].gain.setTargetAtTime(0,t,.6);const old=m.el[o];setTimeout(()=>{if(m.el[m.i]!==old||!m.cur)old.pause()},2600);
+ if(!want)return;m.i=o^1;const el=m.el[m.i],g=m.g[m.i];el.src=AU+`music/${want}.mp3`;el.currentTime=0;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(1,t,.6);el.play().catch(()=>{m.blocked=m.i})}
+function silentWav(){const n=441,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,str)=>{for(let i=0;i<str.length;i++)b.setUint8(o+i,str.charCodeAt(i))};
+ w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
+ return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+let audT=0;function audioTick(dt){if(!A.c)return;audT+=dt;if(audT<.1)return;dt=audT;audT=0;audioLevels();if(document.hidden)return;if(settings.sfx)ambTick();musicTick(dt)}
+function audioHidden(h){if(!A.c)return;if(h){for(const el of A.m.el)el.pause();A.m.cur=null;A.c.suspend().catch(()=>{})}else if(audioOn())A.c.resume().catch(()=>{})}
 
 /* ---------- ui ---------- */
 const ui={hp:$('hp').firstChild,st:$('st').firstChild,xp:$('xp').firstChild,stWrap:$('st'),lvl:$('lvl'),obj:$('obj'),objText:$('objText'),boss:$('boss'),bossName:$('bossName'),bossFill:$('bossFill'),toasts:$('toasts'),use:$('use'),hurt:$('hurt'),perf:$('perf'),pot:$('potN'),joy:$('joy'),knob:$('knob'),sheet:$('sheet'),sheetBody:$('sheetBody'),dialog:$('dialog'),fade:$('fade')};
@@ -341,9 +405,9 @@ function attack(){
  else if(hyp(inp.x,inp.y)>.2)P.dir=Math.atan2(inp.y,inp.x);
  sfx('swing');
 }
-function swingHit(){const c=P.combo,R=c===3?106:90,arc=c===3?1.4:1.1,mul=c===3?1.7:1;let n=0;
- for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);if(d>R+e.r)continue;const a=Math.atan2(dy,dx);if(d>e.r+P.r+6&&Math.abs(angDiff(a,P.dir))>arc)continue;hitEnemy(e,pDmg()*mul,c===3?280:110,a,c===3);n++}
- if(n){hitstop=c===3?.08:.045;shakeAdd(c===3?5:2.2);sfx('hit')}}
+function swingHit(){const c=P.combo,R=c===3?106:90,arc=c===3?1.4:1.1,mul=c===3?1.7:1;let n=0,stone=0;
+ for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);if(d>R+e.r)continue;const a=Math.atan2(dy,dx);if(d>e.r+P.r+6&&Math.abs(angDiff(a,P.dir))>arc)continue;hitEnemy(e,pDmg()*mul,c===3?280:110,a,c===3);n++;if(e.d.draw==='golem')stone=1}
+ if(n){hitstop=c===3?.08:.045;shakeAdd(c===3?5:2.2);sfx('hit');if(stone)sfx('metal')}}
 function hitEnemy(e,base,kb,a,stagger){
  const crit=time<P.empower||rnd()<filt('crit',.1),amt=Math.round(base*(crit?1.8:1)*(.9+rnd()*.2));
  e.hp-=amt;e.flash=.1;e.showHp=3;
@@ -443,7 +507,7 @@ function closeDialog(){ui.dialog.classList.add('hidden');paused=false;dlgChoices
 $('dlgChoices').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=dlgChoices[+b.dataset.i];if(!c||c.disabled)return;if(!c.keep)closeDialog();try{c.act&&c.act()}catch(err){console.error(err)}});
 function travel(){if(transitioning)return;transitioning=true;sfx('portal');ui.fade.classList.add('on');
  setTimeout(()=>{if(zoneId==='ashfield'){cycle++;for(const k in qs)qs[k]={s:0,c:0}}else qs[zoneId]={s:4,c:0};zoneId=Z.next;enterZone();save();ui.fade.classList.remove('on');showTitle();transitioning=false},520)}
-function enterZone(){const t0=performance.now();Z=ZONES[zoneId];sprites.clear();chunks.clear();genZone();buildMinimapBg();P.x=Z.camp.x+70;P.y=Z.camp.y+60;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;initAtmo();updateObj();uic.boss=null;hook('zone',zoneId);pf.zoneMs=performance.now()-t0}
+function enterZone(){const t0=performance.now();Z=ZONES[zoneId];sprites.clear();chunks.clear();genZone();buildMinimapBg();P.x=Z.camp.x+70;P.y=Z.camp.y+60;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;initAtmo();updateObj();uic.boss=null;A.amb0={};hook('zone',zoneId);pf.zoneMs=performance.now()-t0}
 function showTitle(){const t=$('title');$('titleBig').textContent=Z.name;$('titleSmall').textContent=(cycle?`Круг ${ROMAN[Math.min(cycle,9)]} · `:'')+Z.quest.title;t.classList.add('hidden');void t.offsetWidth;t.classList.remove('hidden');clearTimeout(showTitle._t);showTitle._t=setTimeout(()=>t.classList.add('hidden'),3100)}
 
 /* ---------- collisions ---------- */
@@ -467,7 +531,7 @@ function updPlayer(dt){
  if(P.dashT>0){P.dashT-=dt;const e=.35+P.dashT/.2;P.x+=P.dashX*dt*e;P.y+=P.dashY*dt*e;if(rnd()<.7)part(P.x,P.y,0,0,.3,3.5,'cool',true,20+rnd()*20)}
  P.x+=P.vx*dt;P.y+=P.vy*dt;
  if(P.moving&&P.atkT<=0&&P.spinT<=0)P.dir=Math.atan2(inp.y,inp.x);
- P.phase+=hyp(P.vx,P.vy)*dt*.055;
+ P.phase+=hyp(P.vx,P.vy)*dt*.055;stepTick();
  const c=Math.cos(P.dir);if(Math.abs(c)>.12)P.face=c>0?1:-1;
  collide(P);
  if(P.atkT>0){P.atkT-=dt;if(!P.atkHit&&P.atkT<=P.atkDur*.55){P.atkHit=true;swingHit()}if(P.atkT<=0){P.atkT=0;if(P.buffer>0){P.buffer=0;attack()}}}
@@ -702,17 +766,10 @@ function drawAtmo(){
   else if(a.k===4){ctx.globalCompositeOperation='lighter';glow(a.x,y,5*a.s,'fire',.5+Math.sin(time*9+a.ph)*.35);ctx.globalCompositeOperation='source-over'}
   else{ctx.globalAlpha=.5;ctx.fillStyle='#9a9290';ctx.fillRect(a.x,y,2.2,2.2)}}
  ctx.globalAlpha=1}
-const bl=document.createElement('canvas'),bg=bl.getContext('2d'),bl2=document.createElement('canvas'),bg2=bl2.getContext('2d');
-function bloom(){const lw=Math.max(8,Math.ceil(W/7)),lh=Math.max(8,Math.ceil(H/7));if(bl.width!==lw||bl.height!==lh){bl.width=bl2.width=lw;bl.height=bl2.height=lh}
- bg.globalCompositeOperation='copy';bg.drawImage(cv,0,0,cv.width,cv.height,0,0,lw,lh);
- bg2.globalCompositeOperation='copy';bg2.drawImage(bl,0,0);bg2.globalCompositeOperation='multiply';bg2.drawImage(bl,0,0);
- bg.globalCompositeOperation='copy';bg.drawImage(bl2,0,0);bg.globalCompositeOperation='multiply';bg.drawImage(bl2,0,0);
- ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.85;ctx.imageSmoothingEnabled=true;ctx.drawImage(bl,0,0,W,H);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over'}
 const VIG={mistwood:'105,135,118',stonevale:'112,118,140',ashfield:'150,98,88'};let vigC=null,vigK='';
-function vigMap(lw,lh){const k=lw+'x'+lh+zoneId;if(vigK!==k){vigK=k;if(!vigC)vigC=document.createElement('canvas');vigC.width=lw;vigC.height=lh;const g=vigC.getContext('2d'),r=Math.hypot(lw,lh)/2,rgb=VIG[zoneId]||'120,120,130';g.fillStyle='#fff';g.fillRect(0,0,lw,lh);const gr=g.createRadialGradient(lw/2,lh/2,r*.4,lw/2,lh/2,r);gr.addColorStop(0,`rgba(${rgb},0)`);gr.addColorStop(.65,`rgba(${rgb},.35)`);gr.addColorStop(1,`rgba(${rgb},1)`);g.fillStyle=gr;g.fillRect(0,0,lw,lh)}return vigC}
-// vignette and light shafts live in the quarter-res light map, so they cost nothing extra at full resolution
+function vigMap(lw,lh){const k=lw+'x'+lh+zoneId;if(vigK!==k){vigK=k;if(!vigC)vigC=document.createElement('canvas');vigC.width=lw;vigC.height=lh;const g=vigC.getContext('2d'),r=Math.hypot(lw,lh)/2,rgb=VIG[zoneId]||'120,120,130';g.fillStyle='#fff';g.fillRect(0,0,lw,lh);const gr=g.createRadialGradient(lw/2,lh/2,r*.5,lw/2,lh/2,r);gr.addColorStop(0,`rgba(${rgb},0)`);gr.addColorStop(1,`rgba(${rgb},.6)`);g.fillStyle=gr;g.fillRect(0,0,lw,lh)}return vigC}
+// the vignette lives in the quarter-res light map, so it costs nothing extra at full resolution
 function lightFinish(lw,lh){lg.setTransform(1,0,0,1,0,0);
- if(zoneId==='mistwood'){lg.globalCompositeOperation='lighter';const ox=-cam.x*.06*LR;for(let i=0;i<4;i++){const x=(((i*.31+.08)*W+ox*4+W*2)%(W*1.4)-W*.2)*LR,w=(40+i*26)*LR,y2=lh*.8,a=.09+Math.sin(time*.35+i*1.9)*.035,gr=lg.createLinearGradient(0,0,0,y2);gr.addColorStop(0,`rgba(210,255,225,${a})`);gr.addColorStop(1,'rgba(210,255,225,0)');lg.fillStyle=gr;lg.globalAlpha=1;lg.beginPath();lg.moveTo(x,0);lg.lineTo(x+w,0);lg.lineTo(x+w*2.4-60*LR,y2);lg.lineTo(x-60*LR+w*1.2,y2);lg.closePath();lg.fill()}}
  lg.globalCompositeOperation='multiply';lg.globalAlpha=1;lg.drawImage(vigMap(lw,lh),0,0)}
 function drawTexts(){ctx.textAlign='center';for(const t of texts){const a=Math.min(1,t.life/t.max*2);ctx.globalAlpha=a;ctx.font=`800 ${t.s}px system-ui,-apple-system,sans-serif`;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillText(t.t,t.x+1,t.y*ISO+1);ctx.fillStyle=t.c;ctx.fillText(t.t,t.x,t.y*ISO)}ctx.globalAlpha=1}
 function objTarget(){const st=qcur();if(!st)return null;
@@ -749,7 +806,7 @@ function render(){
  ctx.setTransform(DPR*Zm,0,0,DPR*Zm,DPR*ox,DPR*oy);
  for(const e of enemies)if(!e.dead&&e.st==='wind'&&vis(e.x,e.y))drawTele(e);
  emissive(vis);ctx.globalCompositeOperation='lighter';hook('emissive',ctx,vis);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;drawAtmo();drawTexts();
- ctx.setTransform(DPR,0,0,DPR,0,0);if(Q.bloom)bloom();drawPointer();hook('overlay',ctx,W,H);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
+ ctx.setTransform(DPR,0,0,DPR,0,0);drawPointer();hook('overlay',ctx,W,H);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  // warm one ring of chunks around the view
  if(!warmed){const ix=Math.floor((Math.cos(time*3)>0?x1+CH*.5:x0-CH*.5)/CH),iy=Math.floor(cy*ISO/CH);if(!chunks.has(ix+','+iy)){chunk(ix,iy);warmed=true}}warmed=false}
 let warmed=false;
@@ -785,7 +842,8 @@ function bagHTML(){const t=P.sword,a=P.armor,i=P.inv;
 function setHTML(){const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-s="${k}" data-v="${v}" class="${String(settings[k])===String(v)?'on':''}">${l}</button>`).join('')}</div>`;
  return`<div class="set"><span>Качество графики${settings.quality==='auto'?` · сейчас ${({low:'низкое',mid:'среднее',high:'высокое'})[autoTier]}`:''}</span>${seg('quality',[['auto','Авто'],['low','Низкое'],['mid','Среднее'],['high','Высокое']])}</div>
  <div class="set"><span>Частота кадров</span>${seg('fps',[[30,'30'],[60,'60'],[120,'Макс']])}</div>
- <div class="set"><span>Звук</span>${seg('sound',[[true,'Вкл'],[false,'Выкл']])}</div>
+ <div class="set"><span>Музыка</span>${seg('music',[[0,'Выкл'],[1,'Тихо'],[2,'Громко']])}</div>
+ <div class="set"><span>Звуки</span>${seg('sfx',[[0,'Выкл'],[1,'Тихо'],[2,'Громко']])}</div>
  <div class="set"><span>Тряска экрана</span>${seg('shake',[[true,'Вкл'],[false,'Выкл']])}</div>
  <div class="set"><span>Счётчик FPS</span>${seg('perf',[[true,'Вкл'],[false,'Выкл']])}</div>
  ${a2hsNeeded()?`<div class="warnline">Safari может стереть прогресс, если не заходить в игру 7 дней. Добавьте её на экран «Домой»: «Поделиться» → «На экран Домой».</div>`:''}
@@ -862,7 +920,7 @@ ui.sheetBody.addEventListener('click',e=>{const b=e.target.closest('button');if(
  if(b.id==='expBtn'){exportSave();return}
  if(b.id==='impBtn'){openPanel(importPanel());return}
  const k=b.dataset.s;if(!k)return;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;settings[k]=v;saveSettings();
- if(k==='quality')applyQuality();if(k==='sound'&&v)audioInit();if(k==='perf'){ui.perf.classList.toggle('hidden',!v)}renderSheet()});
+ if(k==='quality')applyQuality();if(k==='sfx'||k==='music'){audioInit();audioLevels()}if(k==='perf'){ui.perf.classList.toggle('hidden',!v)}renderSheet()});
 navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;resetArm=false;renderSheet();ui.sheetBody.scrollTop=0});
 $('sheetClose').addEventListener('click',closeSheet);
 navEl.addEventListener('scroll',navEdges,{passive:true});
@@ -901,7 +959,7 @@ function resize(){W=Math.max(1,innerWidth);H=Math.max(1,innerHeight);Q=QUAL[tier
  const nS=Math.round(DPR*Zm*4)/4,nCR=Math.min(Q.chunk,Math.round(DPR*Zm*4)/4);if(nS!==S){S=nS;sprites.clear()}if(nCR!==CR){CR=nCR;chunks.clear()}}
 function applyQuality(){Q=QUAL[tierName()];chunks.clear();sprites.clear();CR=0;S=0;resize();initAtmo()}
 addEventListener('resize',()=>{resize();if(paused)render()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){save();keys.clear();held.attack=false;resetJoy()}last=0});
+document.addEventListener('visibilitychange',()=>{audioHidden(document.hidden);if(document.hidden){save();keys.clear();held.attack=false;resetJoy()}last=0});
 addEventListener('pagehide',save);
 
 /* ---------- loop ---------- */
@@ -925,6 +983,7 @@ function loop(now){
   a2hsTick(el);
   mapAcc+=el;if(mapAcc>.1){mapAcc=0;drawMinimap()}
  }
+ audioTick(el);
  pf.n++;pf.work+=performance.now()-t0;
  if(now-pf.t0>=1000){pf.fps=pf.n*1000/(now-pf.t0);pf.ms=pf.work/pf.n;modBudget(pf.n);pf.n=0;pf.work=0;pf.t0=now;
   if(settings.quality==='auto'&&!paused&&!document.hidden){const target=Math.min(settings.fps,60);if(pf.fps<target*.8&&pf.ms>9){if(++pf.bad>=3&&autoTier!=='low'){autoTier=TIERS[TIERS.indexOf(autoTier)-1];pf.bad=0;applyQuality()}}else pf.bad=0}}
@@ -959,7 +1018,7 @@ const G={
  openSheet,closeSheet,openPanel,renderSheet,get sheetOpen(){return!ui.sheet.classList.contains('hidden')},
  dialog:showDialog,closeDialog,
  capture(fn){capture=fn||null;if(capture){held.attack=false;resetJoy();keys.clear()}},get captured(){return!!capture},
- toast,addText,sfx,play(fn){if(!settings.sound||!A.c)return;if(A.c.state==='suspended')A.c.resume();try{fn(tone,noise)}catch{}},
+ toast,addText,sfx,sample:(k,vol,rate)=>!!(settings.sfx&&A.c&&samp(k,vol,rate)),amb,play(fn){if(!settings.sfx||!A.c)return;if(A.c.state==='suspended')A.c.resume();try{fn(tone,noise)}catch{}},
  burst,part,glow,glowSpr,addLight,shake:shakeAdd,
  humanoid,shadowC,sprite,blit,
  gainXP,save:saveSoon,saveNow:save,updateObj,
@@ -975,7 +1034,7 @@ const G={
  inPond,roadDist,
 };
 globalThis.AE=G;
-globalThis.__AE={get mods(){return MODS},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4007').catch(()=>{})}catch{}
+globalThis.__AE={get mods(){return MODS},get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4008').catch(()=>{})}catch{}
 boot();
 })();

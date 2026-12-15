@@ -7,7 +7,7 @@ declare namespace AE {
   type ZoneId = 'mistwood' | 'stonevale' | 'ashfield' | (string & {});
   type GlowColor = 'warm' | 'fire' | 'cool' | 'lava' | 'green' | 'white' | 'violet' | 'red' | 'gold' | (string & {});
   type Sfx = 'swing' | 'hit' | 'kill' | 'hurt' | 'dodge' | 'coin' | 'pick' | 'lvl' | 'quest' | 'spin' | 'spark' | 'slam'
-    | 'perfect' | 'portal' | 'shot' | 'fire' | 'death' | 'potion' | 'deny' | 'boss';
+    | 'perfect' | 'portal' | 'shot' | 'fire' | 'death' | 'potion' | 'deny' | 'boss' | 'metal' | 'draw';
   type CaptureInput = 'tap' | 'attack' | 'dodge' | 's1' | 's2' | 'pot' | 'use' | 'cancel';
   type Vis = (x: number, y: number, pad?: number) => boolean;
 
@@ -137,6 +137,10 @@ declare namespace AE {
     capture(fn: ((input: CaptureInput) => void) | null): void;
     toast(text: string): void; addText(x: number, y: number, text: string, color?: string, size?: number): void;
     sfx(name: Sfx): void;
+    /** Play one CC0 sample from a set (see SAMP in game.js / assets/audio/sfx); false if sound is off or not loaded yet. */
+    sample(set: 'swing' | 'hit' | 'metal' | 'slam' | 'coin' | 'cloth' | 'pick' | 'potion' | 'magic' | 'spell' | 'bell' | 'gong' | 'ring' | 'click' | 'unsheathe' | 'step' | 'boss' | 'growl' | 'splash' | 'plop' | 'wood', vol?: number, rate?: number): boolean;
+    /** Target level 0..1 of a looping ambience ('fire' | 'rain'); call every frame, it ramps smoothly. */
+    amb(name: 'fire' | 'rain', level: number): void;
     play(fn: (tone: (f1: number, f2: number, dur: number, type?: OscillatorType, vol?: number, delay?: number) => void,
               noise: (dur: number, freq: number, q: number, vol?: number, delay?: number) => void) => void): void;
 

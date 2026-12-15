@@ -92,7 +92,7 @@ Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `
   - `G.registerItem(kind, {name, color, price, desc, drawPick?(ctx,pick)})` (`pick` is the pickup `{kind,x,y,z,t,ph,n}`; draw centred at the origin). Any registered kind can sit in `P.inv`, shows up in the bag, and can be dropped and picked up. `price` is the sell value at the trader.
   - `has(kind,n)`, `count(kind)`, `give(kind,n,quiet)` and `take(kind,n)`→bool all work with `'gold'`, `'pot'` and inventory kinds. `itemName(kind)` returns the display name.
   - `drop(kind, n, x, y)` spawns a bouncing pickup.
-- **Feedback:** `toast(text)`, `addText(x, y, text, color, size)` (world, floats up), `sfx(name)` and `burst(x, y, color, n, speed)`.
+- **Feedback:** `toast(text)`, `addText(x, y, text, color, size)` (world, floats up), `sfx(name)`, `sample(set, vol?, rate?)` (a CC0 sample, returns `false` if sound is off or still loading, so `G.sample(...)||G.play(...)` falls back to synth), `amb(name, level)` (looping ambience target, call each frame) and `burst(x, y, color, n, speed)`.
   - `sfx` names: `swing hit kill hurt dodge coin pick lvl quest spin spark slam perfect portal shot fire death potion deny boss`.
   - `G.play((tone,noise)=>{ tone(f1,f2,dur,type,vol,delay); noise(dur,freq,q,vol,delay) })` makes a custom synth sound. It is safe when muted.
 - **Progress:** `gainXP(n)`, `heal(n)`, `save()` (debounced), `spawnEnemy(type, x, y, packId)` (use a unique packId string; the returned enemy can be modified, e.g. `e.hp=e.max*=2; e.elite=true`).
