@@ -29,12 +29,15 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   await p.evaluate(()=>{for(let i=0;i<1800;i++)__AE.update(1/60);__AE.render()}); // 30 s of game time
   // useTarget refreshes on the UI tick, so let real frames run after each teleport
   const spots=await p.evaluate(()=>{const C=AE.Z.camp,s=Math.sign(AE.Z.npc.x-C.x);
-   return{board:[C.x+s*20,C.y-146],gambler:[C.x+s*125,C.y+147]} // stand almost on the spot: priority beats a villager only when we are that close});
+   return{board:[C.x+s*20,C.y-146],gambler:[C.x+s*125,C.y+147]}/* stand almost on the spot: the priority bonus beats a passing villager only that close */});
   const camp={};
+  // this probe checks where the board and the gambler stand, so wandering villagers are kept out of the nearest-target pick
+  await p.evaluate(()=>{const l=__AE.mods.find(m=>m.id==='life');l._int=l.interact;l.interact=null});
   const want={board:'Задания',gambler:'Сыграть в кости'};
   // villagers wander through the camp and can be nearer than the target, so retry a few times
   for(const k in spots)for(let i=0;i<5&&camp[k]!==want[k];i++){await p.evaluate(([x,y])=>__AE.tp(x,y),spots[k]);await p.waitForTimeout(350);
    camp[k]=await p.evaluate(()=>AE.useTarget?AE.useTarget.label:null);if(camp[k]!==want[k])await p.waitForTimeout(700)}
+  await p.evaluate(()=>{const l=__AE.mods.find(m=>m.id==='life');l.interact=l._int});
   await p.evaluate(()=>{const C=AE.Z.camp;__AE.tp(C.x+70,C.y+60)});
   check(camp.board===want.board&&camp.gambler===want.gambler,`${tag}/${z}: camp interactables ${JSON.stringify(camp)}`);
   if(shots){await p.waitForTimeout(400);await p.screenshot({path:`${shots}/${tag}-${z}.png`})}
