@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.1.0';
+const VERSION='4.1.1';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -14,7 +14,7 @@ function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u
 function rgba(hex,a){const n=parseInt(hex.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;if(k<0){r*=1+k;g*=1+k;b*=1+k}else{r+=(255-r)*k;g+=(255-g)*k;b+=(255-b)*k}return'#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1)}
 const parse=s=>{try{return JSON.parse(s)||null}catch{return null}};
-const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}},del(k){try{localStorage.removeItem(k)}catch{}}};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch{return false}},del(k){try{localStorage.removeItem(k)}catch{}}};
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
 
 /* ---------- settings & quality ---------- */
@@ -100,11 +100,18 @@ function gather(n,...a){const out=[];for(const m of MODS)if(m[n])try{const r=m[n
 let W=innerWidth,H=innerHeight,DPR=1,Zm=1,S=1,CR=1;
 
 /* ---------- save ---------- */
-const SAVE='aethernfall_save_v40';
-function save(){const mods=Object.assign({},modRaw);for(const m of MODS)if(m.id&&m.save)try{mods[m.id]=m.save()}catch(e){console.error(e)}store.set(SAVE,JSON.stringify({v:4,zoneId,cycle,qs,mods,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp)}}))}
+const SAVE='aethernfall_save_v40',SAVE_PREV=SAVE+'_prev';
+let lastBackup=0,saveWarned=false,noSave=false,restoredFromPrev=false;
+const validSave=s=>!!(s&&typeof s==='object'&&s.p&&typeof s.p==='object');
+function saveStr(){const mods=Object.assign({},modRaw);for(const m of MODS)if(m.id&&m.save)try{mods[m.id]=m.save()}catch(e){console.error(e)}return JSON.stringify({v:4,zoneId,cycle,qs,mods,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp)}})}
+// Main slot + a backup slot refreshed at most once a minute from the last good main save.
+function save(){if(noSave)return;const str=saveStr(),now=Date.now();
+ if(now-lastBackup>=60000){const cur=store.get(SAVE);if(cur&&cur!==str&&validSave(parse(cur))){store.set(SAVE_PREV,cur);lastBackup=now}}
+ if(!store.set(SAVE,str)&&!saveWarned){saveWarned=true;toast('Не удалось сохранить: память заполнена')}}
 let saveT=0;const saveSoon=()=>{saveT=.8};
 function load(){
  let s=parse(store.get(SAVE));
+ if(!validSave(s)){const b=parse(store.get(SAVE_PREV));if(validSave(b)){s=b;restoredFromPrev=true}else s=null}
  if(!s){const o=parse(store.get('aethernfall_save_v34'));if(o&&o.player)s={zoneId:o.zoneId,p:{level:o.player.level,gold:o.player.gold,inv:o.player.inv}}}
  if(!s)return;
  zoneId=ZONES[s.zoneId]?s.zoneId:'mistwood';cycle=clamp(s.cycle|0,0,9);
@@ -721,8 +728,38 @@ function setHTML(){const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<b
  <div class="set"><span>Звук</span>${seg('sound',[[true,'Вкл'],[false,'Выкл']])}</div>
  <div class="set"><span>Тряска экрана</span>${seg('shake',[[true,'Вкл'],[false,'Выкл']])}</div>
  <div class="set"><span>Счётчик FPS</span>${seg('perf',[[true,'Вкл'],[false,'Выкл']])}</div>
+ ${a2hsNeeded()?`<div class="warnline">Safari может стереть прогресс, если не заходить в игру 7 дней. Добавьте её на экран «Домой»: «Поделиться» → «На экран Домой».</div>`:''}
+ <div class="set"><span>Сохранение</span><button class="wide" id="expBtn">Скопировать код сейва</button><button class="wide" id="impBtn">Вставить код сейва</button></div>
  <div class="set"><button class="wide ${resetArm?'warn':''}" id="resetBtn">${resetArm?'Точно стереть прогресс?':'Начать заново'}</button></div>
  <div class="foot">Aethernfall ${VERSION} · прогресс сохраняется сам${cycle?` · круг ${ROMAN[Math.min(cycle,9)]}`:''}</div>`}
+/* ---------- save export / import, home-screen hint ---------- */
+const b64e=str=>{const b=new TextEncoder().encode(str);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)};
+const b64d=str=>{const r=atob(str),b=new Uint8Array(r.length);for(let i=0;i<r.length;i++)b[i]=r.charCodeAt(i);return new TextDecoder().decode(b)};
+function exportCode(){save();return'AEF1.'+b64e(saveStr())}
+function decodeCode(t){t=String(t||'').replace(/\s+/g,'');if(!t.startsWith('AEF1.'))return null;try{const o=parse(b64d(t.slice(5)));return validSave(o)&&o.p.level>0?o:null}catch{return null}}
+async function exportSave(){const code=exportCode();
+ if(navigator.share&&(IOS||/Android/i.test(navigator.userAgent))){try{await navigator.share({title:'Aethernfall — сохранение',text:code});return}catch(e){if(e&&e.name==='AbortError')return}}
+ try{await navigator.clipboard.writeText(code);toast('Код сейва скопирован');return}catch{}
+ openPanel(codePanel(code));setTimeout(()=>{const t=$('expText');if(t){t.focus();t.select()}},60)}
+function codePanel(code){return{title:'Код сейва',
+ html:()=>`<div class="set"><span>Сохраните этот код в Заметках или отправьте себе. Им можно вернуть прогресс на любом устройстве.</span><textarea id="expText" readonly>${code}</textarea></div><button class="wide" data-x="sel">Выделить всё</button>`,
+ click(b){if(b.dataset.x==='sel'){const t=$('expText');t.focus();t.select();t.setSelectionRange(0,t.value.length)}return false}}}
+function importPanel(){return{title:'Загрузить сохранение',
+ html:()=>`<div class="set"><span>Вставьте код сейва. Текущий прогресс не пропадёт — он уйдёт в резервную копию.</span><textarea id="impText" placeholder="AEF1.…" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea></div><button class="wide pri" data-x="imp">Загрузить</button>`,
+ click(b){if(b.dataset.x!=='imp')return false;const o=decodeCode($('impText').value);if(!o){toast('Код не подходит');sfx('deny');return false}
+  const cur=saveStr();if(validSave(parse(cur)))store.set(SAVE_PREV,cur);
+  if(!store.set(SAVE,JSON.stringify(o))){toast('Не удалось записать сохранение');return false}
+  noSave=true;location.reload();return false}}}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function a2hsNeeded(){try{return IOS&&!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches&&window.top===window.self}catch{return false}}
+// After 8 minutes of play (counted only while unpaused), at most once in 3 days.
+let a2hsT=0;
+function a2hsTick(el){if(a2hsT<0)return;a2hsT+=el;if(a2hsT<480)return;
+ if(!a2hsNeeded()){a2hsT=-1;return}
+ if(Date.now()-(+store.get('aef_a2hs')||0)<3*864e5){a2hsT=-1;return}
+ if(capture||P.dead||transitioning||enemies.some(e=>!e.dead&&e.st!=='idle'&&e.st!=='return')){a2hsT=465;return}
+ a2hsT=-1;store.set('aef_a2hs',String(Date.now()));
+ showDialog('Совет','Safari может стереть прогресс, если не заходить в игру 7 дней. Нажмите «Поделиться» → «На экран Домой»: игра будет открываться как приложение, и сохранения останутся.',[{label:'Скопировать код сейва',act:exportSave}],'Понятно')}
 const navEl=document.querySelector('#sheet nav');
 function curTab(){return TABS.find(t=>t.id===tab)}
 function renderSheet(){
@@ -741,7 +778,9 @@ function craft(id){const i=P.inv;
 ui.sheetBody.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  const ct=panel||(tab!=='bag'&&tab!=='set'?curTab():null);if(ct){if(b.disabled)return;let keep;try{keep=ct.click&&ct.click(b,e)}catch(err){console.error(err)}if(keep!==false&&!ui.sheet.classList.contains('hidden'))renderSheet();return}
  if(b.dataset.c){craft(b.dataset.c);return}
- if(b.id==='resetBtn'){if(!resetArm){resetArm=true;renderSheet();return}store.del(SAVE);location.reload();return}
+ if(b.id==='resetBtn'){if(!resetArm){resetArm=true;renderSheet();return}noSave=true;store.del(SAVE);store.del(SAVE_PREV);location.reload();return}
+ if(b.id==='expBtn'){exportSave();return}
+ if(b.id==='impBtn'){openPanel(importPanel());return}
  const k=b.dataset.s;if(!k)return;let v=b.dataset.v;v=v==='true'?true:v==='false'?false:isNaN(+v)?v:+v;settings[k]=v;saveSettings();
  if(k==='quality')applyQuality();if(k==='sound'&&v)audioInit();if(k==='perf'){ui.perf.classList.toggle('hidden',!v)}renderSheet()});
 navEl.addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tab=b.dataset.tab;resetArm=false;renderSheet();ui.sheetBody.scrollTop=0});
@@ -763,7 +802,7 @@ for(const[a,b]of Object.entries(btns)){
  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audioInit();if(paused)return;b.classList.add('press');if(capture){capture(a);return}if(a==='attack'){held.attack=true;attack()}else if(a==='dodge')dodge();else skill(a)},{passive:false});
  const up=()=>{b.classList.remove('press');if(a==='attack')held.attack=false};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)}
 ui.use.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(capture){capture('use');return}interact()},{passive:false});
-addEventListener('keydown',e=>{if(e.repeat&&e.code!=='KeyJ')return;audioInit();const c=e.code;
+addEventListener('keydown',e=>{const tg=e.target;if(tg&&(tg.tagName==='TEXTAREA'||tg.tagName==='INPUT')&&e.code!=='Escape')return;if(e.repeat&&e.code!=='KeyJ')return;audioInit();const c=e.code;
  if(c==='Escape'&&capture&&ui.sheet.classList.contains('hidden')&&ui.dialog.classList.contains('hidden')){capture('cancel');return}
  if(c==='Escape'){if(!ui.dialog.classList.contains('hidden'))closeDialog();else if(ui.sheet.classList.contains('hidden'))openSheet();else closeSheet();return}
  if(c==='KeyI'||c==='Tab'){e.preventDefault();ui.sheet.classList.contains('hidden')?openSheet():closeSheet();return}
@@ -801,6 +840,7 @@ function loop(now){
   objCache-=el;if(objCache<=0){objCache=.25;objT=objTarget()}
   render();
   uiAcc+=el;if(uiAcc>.05){uiAcc=0;uiTick()}
+  a2hsTick(el);
   mapAcc+=el;if(mapAcc>.1){mapAcc=0;drawMinimap()}
  }
  pf.n++;pf.work+=performance.now()-t0;
@@ -810,12 +850,12 @@ function loop(now){
 
 /* ---------- boot ---------- */
 async function boot(){
- load();resize();
+ load();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch{}resize();
  const fill=$('loadFill');fill.style.width='10%';
  await loadTextures(p=>fill.style.width=(10+p*80)+'%');
  enterZone();booted=true;hook('ready');if(settings.perf)ui.perf.classList.remove('hidden');
  render();drawMinimap();uiTick();fill.style.width='100%';
- setTimeout(()=>{$('loading').classList.add('done');showTitle();if(qcur()&&qcur().k==='talk'&&qs[zoneId].s===0&&!cycle&&P.level===1)setTimeout(()=>toast('Джойстик — левая часть экрана'),1800)},250);
+ setTimeout(()=>{$('loading').classList.add('done');showTitle();if(restoredFromPrev)setTimeout(()=>toast('Сейв повреждён — загружена резервная копия'),900);if(qcur()&&qcur().k==='talk'&&qs[zoneId].s===0&&!cycle&&P.level===1)setTimeout(()=>toast('Джойстик — левая часть экрана'),1800)},250);
  raf=requestAnimationFrame(loop);
 }
 /* ---------- public mod API ---------- */
@@ -846,7 +886,7 @@ const G={
  inPond,roadDist,
 };
 globalThis.AE=G;
-globalThis.__AE={P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4001').catch(()=>{})}catch{}
+globalThis.__AE={exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss}};
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4002').catch(()=>{})}catch{}
 boot();
 })();

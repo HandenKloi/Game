@@ -2,7 +2,7 @@
   "name": "Aethernfall",
   "short_name": "Aethernfall",
   "id": "./",
-  "start_url": "./?v=2612151455",
+  "start_url": "./?v=4001",
   "scope": "./",
   "display": "standalone",
   "display_override": [
@@ -24,6 +24,6 @@
       "type": "image/png"
     }
   ],
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "Aethernfall Mobile 2.5D Action RPG"
 }

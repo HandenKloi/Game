@@ -19,7 +19,9 @@ node tests/smoke.js http://localhost:8780/ --shots /tmp/shots
 - all mod items are registered and the menu has 5 tabs;
 - 30 s of simulated play in each zone throws no errors;
 - the camp quest board and dice gambler are reachable;
-- a save/reload keeps the data of all four mods.
+- a save/reload keeps the data of all four mods;
+- save safety: the export code decodes, a bad code is rejected, import restores progress and keeps the old one as backup, a corrupted main slot falls back to the backup, "start over" wipes both slots;
+- the home-screen hint stays hidden outside iOS Safari, and in an emulated iOS Safari tab it shows once and the settings show the storage warning.
 
 It exits with code 1 if a check fails.
 
