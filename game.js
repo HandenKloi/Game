@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.0.0';
+const VERSION='4.1.0';
 const $=id=>document.getElementById(id);
 const cv=$('game'),ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');

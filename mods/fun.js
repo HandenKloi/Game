@@ -11,7 +11,7 @@ const FISH={
  fish_trout:{name:'Форель',color:'#d9a294',price:10,diff:.3,w:[.4,2.8],body:'#7f939c',belly:'#f1d6c6',fin:'#a8786c',spots:'#3a3a40',blush:'#e0807a'},
  fish_pike:{name:'Щука',color:'#8aa462',price:18,diff:.5,w:[1.5,8],body:'#566c3c',belly:'#d8d8a8',fin:'#8a7040',long:1,spots:'#c8d49a'},
  fish_eel:{name:'Угорь',color:'#9a8ab0',price:24,diff:.66,w:[.6,4.5],body:'#3e3a4c',belly:'#8a8070',fin:'#2a2632',eel:1},
- fish_gold:{name:'Золотая рыбка',color:'#ffd36a',price:80,diff:.9,w:[.1,.7],body:'#f0a830',belly:'#ffe9a0',fin:'#ff8a3a',glow:'gold'},
+ fish_gold:{name:'Золотая рыбка',color:'#ffd36a',price:80,diff:.84,w:[.1,.7],body:'#f0a830',belly:'#ffe9a0',fin:'#ff8a3a',glow:'gold'},
  fish_ember:{name:'Огнепёрка',color:'#ff8a3a',price:30,diff:.58,w:[.6,4],body:'#3a1a16',belly:'#ff7a2a',fin:'#ffb040',glow:'fire',ember:1}
 };
 const FORDER=['fish_perch','fish_trout','fish_pike','fish_eel','fish_gold','fish_ember'];
@@ -141,7 +141,7 @@ function fishInput(k){
  if(k==='dodge'||k==='cancel'){if(F.st==='card'){endFish();return}if(F.st!=='cast')ring(F.bx,F.by,10,.5,F.lava?'#ffb060':null);endFish('Удочка смотана');return}
  switch(F.st){
   case'wait':{F.early++;F.st='wait';F.t=0;F.wait=2+rnd()*3;genNibs();F.tw=1.4;snd.early();G.addText(F.bx,F.by-16,'Рано!','#ff9a8a',13);ring(F.bx,F.by,12,.5,F.lava?'#ffb060':null);break}
-  case'bite':{F.st='reel';F.t=0;snd.hook();const d=FISH[F.kind].diff;F.R={d,z:.32,zv:0,zs:.35-.15*d,f:.36,fv:0,ft:.6,tt:.5,dash:0,prog:.3,ov:false,ck:0,shake:0,hint:S.caught<3,
+  case'bite':{F.st='reel';F.t=0;snd.hook();const d=FISH[F.kind].diff;F.R={d,z:.32,zv:0,zs:.36-.13*d,f:.36,fv:0,ft:.6,tt:.5,dash:0,prog:.3,ov:false,ck:0,shake:0,hint:S.caught<3,
    label:d>=.8?'Что-то невероятное!':d>=.55?'Крупная добыча!':d>=.28?'Сильная рыба':'Клюёт!'};break}
   case'reel':{const R=F.R;R.zv=Math.min(R.zv+.62,1.6);break}
   case'card':if(F.t>.35)endFish();break}}
@@ -168,12 +168,12 @@ function updFish(dt){const P=G.P;
   case'card':{F.ra=-1.5;if(t>=2.4)endFish();break}}}
 function easeIO(x){return x<.5?2*x*x:1-(-2*x+2)**2/2}
 function updReel(dt){const R=F.R,d=R.d,hold=holding();
- R.zv+=((hold?3.4:0)-1.55)*dt;R.zv=clamp(R.zv,-1.6,1.6);R.z+=R.zv*dt;const lo=R.zs/2,hi=1-R.zs/2;
+ R.zv+=((hold?3.4:0)-1.55)*dt;R.zv=clamp(R.zv,-1.8,1.8);R.z+=R.zv*dt;const lo=R.zs/2,hi=1-R.zs/2;
  if(R.z<lo){R.z=lo;if(R.zv<0)R.zv=-R.zv*.3}if(R.z>hi){R.z=hi;if(R.zv>0)R.zv=-R.zv*.25}
  R.tt-=dt;if(R.tt<=0){const far=rnd()<.35+d*.4;R.ft=far?(R.f>.5?.04+rnd()*.3:.66+rnd()*.3):clamp(R.f+(rnd()-.5)*.5,.04,.96);R.tt=lerp(1.3,.5,d)*(.6+rnd()*.8);if(rnd()<d*.5){R.dash=.32;R.shake=.25}}
  R.dash=Math.max(0,R.dash-dt);R.shake=Math.max(0,R.shake-dt);
- const sp=lerp(.32,1.15,d)*(R.dash>0?2.3:1),want=clamp((R.ft-R.f)*4,-sp,sp);R.fv=lerp(R.fv,want,1-Math.exp(-dt*6));R.f=clamp(R.f+R.fv*dt+Math.sin(G.time*13)*.0025*d,.02,.98);
- R.ov=Math.abs(R.f-R.z)<R.zs/2;R.prog+=R.ov?(.31-.07*d)*dt:-(.15+.14*d)*dt;
+ const sp=lerp(.3,.95,d)*(R.dash>0?1.7:1),want=clamp((R.ft-R.f)*4,-sp,sp);R.fv=lerp(R.fv,want,1-Math.exp(-dt*6));R.f=clamp(R.f+R.fv*dt+Math.sin(G.time*13)*.0025*d,.02,.98);
+ R.ov=Math.abs(R.f-R.z)<R.zs/2;R.prog+=R.ov?(.32-.06*d)*dt:-(.13+.1*d)*dt;
  R.ck-=dt;if(R.ov&&R.ck<=0){R.ck=.14;snd.click()}
  const ux=F.ex-F.tx,uy=F.ey-F.ty,ul=hyp(ux,uy)||1,pull=clamp(R.prog,0,1)*.65;
  F.bx=F.tx+ux*pull+(-uy/ul)*(R.f-.5)*46;F.by=F.ty+uy*pull+(ux/ul)*(R.f-.5)*46;F.bz=-1+Math.sin(G.time*20)*.8;
@@ -208,7 +208,7 @@ function diceHTML(){if(!D)return'';const g=gam?gam.d:GAMB[0],ph=D.ph,show=ph!=='
  return`<div class="fn-dice"><p class="fn-say">«${D.line}»</p>
  <div class="fn-tbl"><div class="fn-side"><small>${g.name}</small><div class="fn-dd">${show&&D.oShown?dieHTML(D.o[0],0,0,D.oRe===0?'re':'')+dieHTML(D.o[1],0,1,D.oRe===1?'re':''):'<div class="fn-die ghost"></div><div class="fn-die ghost"></div>'}</div><b>${os}</b></div>
  <div class="fn-side me"><small>Вы</small><div class="fn-dd">${show&&D.pShown?dieHTML(D.p[0],1,0,D.pRe===0?'re':'')+dieHTML(D.p[1],1,1,D.pRe===1?'re':''):'<div class="fn-die ghost"></div><div class="fn-die ghost"></div>'}</div><b>${ps}</b></div></div>
- ${mid}<div class="fn-st">Золото <b>${G.P.gold}</b> · Победы <b>${S.dice.w}</b> · Поражения <b>${S.dice.l}</b></div></div>`}
+ <div class="fn-ctl">${mid}</div><div class="fn-st">Золото <b>${G.P.gold}</b> · Победы <b>${S.dice.w}</b> · Поражения <b>${S.dice.l}</b></div></div>`}
 function rerender(){if(diceOpen&&G.sheetOpen)G.renderSheet()}
 function animDice(keys,steps,done){const gen=diceGen;D.rolling=keys;let k=0;const step=()=>{if(!D||gen!==diceGen)return;k++;for(const key of keys){const a=key[0]==='p'?D.p:D.o;a[+key[1]]=roll()}snd.dice();
   if(k<steps){rerender();setTimeout(step,60+k*14)}else{D.rolling=null;done();rerender()}};step()}
@@ -356,7 +356,7 @@ function drawShovel(c){if(!Dg||Dg.st!=='dig')return;const P=G.P,f=P.face,hx=P.x+
 let objB=48,objT=0;
 function objBottom(){if(G.time-objT>.5||G.time<objT){objT=G.time;const el=document.getElementById('obj');if(el){const r=el.getBoundingClientRect();objB=r.height?r.bottom:48}}return objB}
 function drawReel(c,W,H){const R=F.R,P=G.P,s=toScreen(P.x,P.y),sx=s.x,sy=s.y,bh=Math.round(clamp(H*.44,150,240)),bw=36;
- let bx=Math.round(Math.min(W-96,sx+58)),by=Math.round(clamp(sy-34-bh/2,64,H-bh-70));if(R.shake>0){bx+=Math.round((rnd()-.5)*4);by+=Math.round((rnd()-.5)*3)}
+ let bx=Math.round(Math.min(W-96,sx+58)),by=Math.round(clamp(sy-34-bh/2,Math.max(78,objBottom()+40),H-bh-70));if(R.shake>0){bx+=Math.round((rnd()-.5)*4);by+=Math.round((rnd()-.5)*3)}
  const low=R.prog<.2;glass(c,bx-12,by-34,bw+46,bh+48,14,.66);if(low){rr(c,bx-12,by-34,bw+46,bh+48,14);c.strokeStyle=`rgba(224,96,90,${.4+Math.sin(G.time*14)*.3})`;c.lineWidth=1.5;c.stroke()}
  c.font=`700 11px ${FONT}`;c.textAlign='center';c.fillStyle=GOLD;c.fillText(R.label,bx+bw/2+8,by-14);
  const gr=c.createLinearGradient(0,by,0,by+bh);if(F.lava){gr.addColorStop(0,'#5a2410');gr.addColorStop(1,'#2a0e08')}else{gr.addColorStop(0,'#1f4a55');gr.addColorStop(1,'#0e2328')}rr(c,bx,by,bw,bh,9);c.fillStyle=gr;c.fill();
@@ -364,8 +364,8 @@ function drawReel(c,W,H){const R=F.R,P=G.P,s=toScreen(P.x,P.y),sx=s.x,sy=s.y,bh=
  const zh=R.zs*bh,zy=by+(1-R.z)*bh-zh/2;rr(c,bx+2,zy,bw-4,zh,7);c.fillStyle=R.ov?'rgba(232,194,122,.42)':'rgba(232,194,122,.2)';c.fill();c.strokeStyle=R.ov?'#ffe2a0':GOLD;c.lineWidth=R.ov?2:1.4;c.stroke();
  const fy=by+(1-R.f)*bh,fk=FISH[F.kind];c.save();c.translate(bx+bw/2,fy);c.rotate(clamp(-R.fv*.6,-.6,.6)-Math.PI/2*0);drawFish(c,F.kind,26,fk.glow==='gold'?'#ffd36a':F.lava?'#ffe0b8':'#d4ecf2',Math.sin(G.time*16)*2);c.restore();c.restore();
  const px=bx+bw+10,pw=8;rr(c,px,by,pw,bh,4);c.fillStyle='rgba(0,0,0,.45)';c.fill();const ph=clamp(R.prog,0,1)*bh;if(ph>1){rr(c,px,by+bh-ph,pw,ph,4);c.fillStyle=R.prog<.3?'#e0605e':R.prog<.7?GOLD:'#9fe08a';c.fill()}
- if(R.hint&&F.t<4){c.globalAlpha=clamp(4-F.t,0,1);pill(c,'Держите или жмите — держите рыбу в рамке',W/2,Math.min(H-34,sy+44),'#dfe7e2',12);c.globalAlpha=1}}
-function drawCard(c,W,H){const P=G.P,s=toScreen(P.x,P.y),f=FISH[F.kind],w=236,h=84,x=Math.round(clamp(s.x-w/2,10,W-w-10)),y=Math.round(clamp(s.y-118-h/2,56,H-h-20)),a=clamp(F.t/.2,0,1)*clamp((2.4-F.t)/.3,0,1);
+ if(R.hint&&F.t<4){c.globalAlpha=clamp(4-F.t,0,1);pill(c,'Держите или жмите — держите рыбу в рамке',W/2,Math.min(H-34,Math.max(sy+44,by+bh+30)),'#dfe7e2',12);c.globalAlpha=1}}
+function drawCard(c,W,H){const P=G.P,s=toScreen(P.x,P.y),f=FISH[F.kind],w=236,h=84,x=Math.round(clamp(s.x-w/2,10,W-w-10)),y=Math.round(clamp(s.y+26,56,H-h-16)),a=clamp(F.t/.2,0,1)*clamp((2.4-F.t)/.3,0,1);
  c.globalAlpha=a;glass(c,x,y,w,h,16,.72);rr(c,x,y,w,h,16);c.strokeStyle=rgbaHex(f.color,.5);c.lineWidth=1.2;c.stroke();
  c.save();c.translate(x+46,y+h/2);c.rotate(-.15+Math.sin(G.time*3)*.05);drawFish(c,F.kind,62,null,Math.sin(G.time*8)*1.5);c.restore();
  c.textAlign='left';c.font=`700 15px ${FONT}`;c.fillStyle=f.color;c.fillText(f.name,x+90,y+28);c.font=`600 13px ${FONT}`;c.fillStyle='#eef2ee';c.fillText(fmtW(F.w),x+90,y+48);
@@ -416,7 +416,7 @@ function tabClick(b){if(b.dataset.fn==='map'){if(useMap()){G.closeSheet();G.toas
 const CSS=`.fn-h{margin:16px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}.fn-tab>.fn-h:first-child{margin-top:2px}
 .fn-fish{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fn-fc{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:6px 4px 8px;text-align:center;font-size:11.5px;color:var(--mute);line-height:1.3}
-.fn-fc img{width:56px;height:35px;display:block;margin:0 auto 3px}.fn-fc b{display:block;color:var(--ink);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fn-fc.no b{color:var(--mute)}
+.fn-fc img{width:56px;height:35px;display:block;margin:0 auto 3px}.fn-fc b{display:block;color:var(--ink);font-size:12.5px;line-height:1.2;min-height:15px}.fn-fc.no b{color:var(--mute)}
 .fn-kv{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mute)}.fn-kv b{color:var(--ink)}
 .fn-tr{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}.fn-tr:first-of-type{border-top:0}.fn-tr em{color:var(--mute);font-style:normal;font-size:12.5px}
 .fn-medal{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;vertical-align:-1px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
@@ -438,7 +438,8 @@ button.fn-die:not(:disabled){animation:fnPulse 1.1s ease-in-out infinite}@keyfra
 .fn-bets button{min-height:44px;font-size:15px}.fn-bets button:disabled{opacity:.3}
 .fn-go{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:12px;background:var(--gold);color:#1d1508;font-weight:700;font-size:15px}.fn-go:disabled{background:rgba(255,255,255,.08);color:var(--mute)}
 .fn-tip{display:block;text-align:center;color:var(--mute);font-size:12.5px;margin:8px 0 0}.fn-hl{color:var(--gold);margin:0}
-.fn-st{margin-top:12px;font-size:12.5px;color:var(--mute);text-align:center}.fn-st b{color:var(--ink)}`;
+.fn-st{margin-top:12px;font-size:12.5px;color:var(--mute);text-align:center}.fn-st b{color:var(--ink)}
+@media (max-height:500px) and (min-width:560px){.fn-dice{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 14px;align-items:start}.fn-say,.fn-st{grid-column:1/3}.fn-say{min-height:0;margin-bottom:10px;font-size:14px}.fn-tbl{margin:0}.fn-ctl .fn-res{margin-bottom:6px}.fn-ctl .fn-go{margin-top:6px}.fn-st{margin-top:8px}}`;
 
 /* ---------- mod ---------- */
 const M={id:'fun',
