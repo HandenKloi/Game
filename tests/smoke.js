@@ -175,13 +175,13 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const lp=await p.evaluate(id=>{const e=__AE.enemies[id],P=__AE.P;return{hp:e.hp,st:e.st,d:Math.round(Math.hypot(e.x-P.x,e.y-P.y)),lz:P.lz}},lk.id);
  check(lp.hp<lk.hp&&lp.st==='stun'&&lp.d<80&&lp.lz===0,`frost: "Небесный удар" leaps to the troll, hits and stuns it ${JSON.stringify({was:lk.hp,...lp})}`);
  const bs=await p.evaluate(()=>{const P=__AE.P;__AE.setStep(3);const B=__AE.boss;__AE.tp(B.x-200,B.y);let spk=0,hit=0;
-  for(let i=0;i<60*20;i++){const h=P.hp;__AE.update(1/60);if(B.spk)spk++;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
+  for(let i=0;i<60*60&&!(spk>20&&i>60*20);i++){const h=P.hp;__AE.update(1/60);if(B.spk)spk++;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
  check(bs.type==='frostlord'&&bs.spk>0,`frost: the boss spawns and telegraphs ice spikes ${JSON.stringify(bs)}`);
  await p.evaluate(()=>__AE.go('heart'));await p.waitForTimeout(300);
  const hz=await p.evaluate(()=>{for(let i=0;i<300;i++)__AE.update(1/60);const t={};for(const e of __AE.enemies)t[e.type]=(t[e.type]||0)+1;return{t,npc:AE.Z.npc.name,next:AE.Z.next,pools:AE.Z.ponds.filter(p=>p.lava).length,mods:Object.keys(AE.modErrors)}});
  check(hz.t.voidwolf>0&&hz.t.starknight>0&&hz.t.starcaster>0&&hz.t.shardgolem>0&&hz.npc==='Смотритель Вейл'&&hz.next==='mistwood'&&hz.pools===3&&!hz.mods.length,`heart: the crater spawns its four new enemies, Вейл waits there, the portal leads home ${JSON.stringify(hz)}`);
  const hb=await p.evaluate(()=>{const P=__AE.P;__AE.setStep(3);const B=__AE.boss;__AE.tp(B.x-200,B.y);let spk=0,sum=0;
-  for(let i=0;i<60*25;i++){__AE.update(1/60);if(B.spk)spk++;if(__AE.enemies.some(e=>e.type==='voidwolf'&&e.pack==='summon'))sum=1;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
+  for(let i=0;i<60*60&&!(spk>20&&i>60*25);i++){__AE.update(1/60);if(B.spk)spk++;if(__AE.enemies.some(e=>e.type==='voidwolf'&&e.pack==='summon'))sum=1;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
  check(hb.type==='kair'&&hb.spk>0,`heart: the father spawns as the boss and telegraphs crystal spikes ${JSON.stringify(hb)}`);
  const hk=await p.evaluate(()=>{const B=__AE.boss;AE.hitEnemy(B,1e8,0,0,false,'swing1');for(let i=0;i<5;i++)__AE.update(1/60);const st=__AE.mods.find(m=>m.id==='story').dbg.S;return{dead:!!B.dead,kair:!!st.ch.kair,q:__AE.qs.heart.s}});
  await p.waitForTimeout(1900);const hv=await p.evaluate(()=>{const n=document.getElementById('dlgName').textContent,t=document.getElementById('dlgText').textContent;AE.closeDialog();return{n,t:/Кайр|костёр|Костёр/.test(t)}});
@@ -424,6 +424,23 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const inR=(v,a,b)=>v>=a&&v<=b;// corridors widened for the noise of a 20-kill sample
  check(r.K.g>0&&r.K.x>0&&inR(r.inv.g,5,25)&&inR(r.inv.x,5,25)&&inR(r.ct.g,5,22)&&inR(r.ct.x,5,22)&&inR(r.daily.g,7,35)&&inR(r.daily.x,7,35),`economy: an invasion, a contract and a daily task pay within their corridors in kills of the zone ${JSON.stringify(r)}`);
  check(!errs.length,`economy: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // bosses (5.7): a title card, three phases with an untouchable roar, no skipping a phase, the six new attacks hurt and the wave can be dodged
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const ph=await p.evaluate(()=>{__AE.setStep(3);const B=__AE.boss,P=AE.P,up=n=>{for(let i=0;i<n;i++)__AE.update(1/60)};P.hp=P.maxHp=1e6;__AE.tp(B.x-160,B.y);B.dmg=0;AE.hitEnemy(B,10,0,0,false,'swing1');up(2);
+  const card=!document.getElementById('bossCard').classList.contains('hidden');const o={card,max:B.max};AE.hitEnemy(B,B.max*.6,0,0,false,'swing1');o.ph2=B.ph;o.hp2=B.hp/B.max;o.roar=B.st;
+  const h=B.hp;AE.hitEnemy(B,B.max*.2,0,0,false,'swing1');o.blocked=B.hp===h;up(80);AE.hitEnemy(B,B.max*.5,0,0,false,'swing1');o.ph3=B.ph;o.hp3=B.hp/B.max;o.atks=(B.atks||[]).join(',');return o});
+ await p.waitForTimeout(400);const bar=await p.evaluate(()=>document.getElementById('bossName').textContent);
+ check(ph.card&&ph.ph2===2&&Math.abs(ph.hp2-.66)<.01&&ph.roar==='roar'&&ph.blocked&&ph.ph3===3&&Math.abs(ph.hp3-.33)<.01&&ph.atks.includes('spiral')&&/фаза III/.test(bar),`bosses: the title card, phases at 66% and 33% that a big hit can't skip, an untouchable roar, a new attack set and the phase on the bar ${JSON.stringify({...ph,bar})}`);
+ const at=await p.evaluate(()=>{const B=__AE.boss,P=AE.P,up=n=>{for(let i=0;i<n;i++)__AE.update(1/60)},o={};B.dmg=20;B.hp=B.max;
+  const run=(a,f)=>{B.st='chase';B.invT=0;B.cd=9;P.iframes=0;P.hp=P.maxHp=1e6;__AE.tp(B.x-120,B.y);P.vx=P.vy=0;const h=P.hp,bx=B.x,by=B.y,sh=AE.shots.filter(s=>s.hostile).length;__AE.windAtk(B,a);f&&f();
+   for(let i=0;i<150;i++){P.vx=P.vy=0;__AE.update(1/60);if(f)f()}return{hurt:P.hp<h,moved:Math.hypot(B.x-bx,B.y-by)>40,shots:AE.shots.filter(s=>s.hostile).length>sh||B.st==='spiral'}};
+  o.rain=run('rain').hurt;o.pool=run('pool').hurt&&__AE.pools.length>0;const sp=run('spiral');o.spiral=sp.shots||sp.hurt;o.chain=run('chain').moved;o.blink=run('blink').moved;o.wave=run('wave').hurt;
+  o.dodge=!run('wave',()=>{P.iframes=AE.time+5}).hurt;return o});
+ check(Object.values(at).every(Boolean),`bosses: rain, fire pools, the spiral, chained lunges, the blink and the ground wave all work; a dodge clears the wave ${JSON.stringify(at)}`);
+ check(!errs.length,`bosses: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));

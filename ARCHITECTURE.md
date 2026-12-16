@@ -329,6 +329,27 @@ All in `mods/hero.js`.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
 
+## Boss phases (5.7.0)
+
+- **Phases.** Phases are core-only, in `hitEnemy`. A boss hit that crosses 66% or 33% of `e.max` clamps hp to the threshold and calls `bossPhase(e,n)`. That function:
+  - sets `e.ph`;
+  - makes the boss invulnerable for 1.2 s (`e.invT`, state `'roar'`);
+  - sets `enraged`;
+  - swaps the attack list to `e.atks=BPH[type][n]`;
+  - summons `D.summon` on phase 2.
+- **Overkill rule.** Any hit with `base>=1e6` ignores both the phase clamp and the invulnerability. Tests use it for one-hit kills.
+- **New attacks.** They live in `startWind`/`strike`. `startWind(e,d,force)` takes an optional forced attack. Distance fallbacks apply only to random picks. `TW` holds the wind times of the new attacks.
+  - `rain` — telegraph points `e.rn`;
+  - `pool` — `e.pl`, which spawn `pools[]` `{x,y,R,t,life,c,dmg,tk}` that tick every .5 s;
+  - `spiral` — its own state that fires two arms with quiet `fire`;
+  - `chain` — a lunge that rewinds `e.chainN` times;
+  - `blink` — `e.bk`, teleport and then a .34 s melee wind;
+  - `wave` — `waves[]` `{x,y,t,life,R,dmg,hit,c}` that hit a heroine on the ring without iframes or a leap.
+- **Drawing.** `bossGround(vis)` draws pools, waves and every wind telegraph under the actors; it is called from `groundFx`. The emissive pass adds pool glow and a boss glow during spiral, roar and invulnerability.
+- **Clearing.** `pools`, `waves` and `bossCard` are cleared on every zone change.
+- **HUD.** `#bossCard` is an in-flow child of `#top`. `#top` is transformed, so `position:fixed` inside it would be relative to it. The boss bar shows the phase and has ::before/::after ticks.
+- **Tests.** `__AE.pools`, `__AE.waves` and `__AE.windAtk(e,a)` are exposed for them.
+
 ## Balance (5.6.0)
 
 - **Probe.** `tests/econ.js` measures every gold and xp source in kills of its zone: kills, invasion, thief, starfall, contracts, daily tasks, dungeon chests, guardians and Rift floors. It also measures what sinks cost in minutes of killing. The corridors are in tests/README.md.

@@ -27,6 +27,11 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 #boss{width:min(100%,300px);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#f0d9e4}
 #boss i{display:block;width:100%;height:6px;border-radius:6px;background:rgba(0,0,0,.5);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
 #boss b{display:block;height:100%;background:linear-gradient(90deg,#9b3fb0,#e07ad0);transform-origin:left;transition:transform .2s}
+#boss i{position:relative}#boss i::before,#boss i::after{content:'';position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.55);z-index:1}#boss i::before{left:33%}#boss i::after{left:66%}
+#boss.flash i{animation:bflash .9s ease}@keyframes bflash{0%,100%{box-shadow:none}30%{box-shadow:0 0 14px #ff8a5a;border-color:#ffb08a}}
+#bossCard{white-space:nowrap;margin-top:2px;text-align:center;pointer-events:none;z-index:6;color:#f4e2c8;text-shadow:0 2px 12px rgba(0,0,0,.85)}
+#bossCard b{display:block;font-size:26px;font-weight:800;letter-spacing:.03em}#bossCard small{display:block;margin-top:5px;font-size:13px;color:#e8b88a;letter-spacing:.14em;text-transform:uppercase}
+#bossCard.go{animation:bcard 2.6s ease forwards}@keyframes bcard{0%{opacity:0;transform:translateY(10px) scale(.96)}12%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
 #toasts{display:flex;flex-direction:column;align-items:center;gap:5px}
 .toast{padding:5px 12px;border-radius:14px;background:rgba(9,13,15,.7);font-size:12.5px;color:#f1e6c6;animation:tin .25s ease-out;transition:opacity .4s,transform .4s;white-space:nowrap}
 .toast.out{opacity:0;transform:translateY(-6px)}
