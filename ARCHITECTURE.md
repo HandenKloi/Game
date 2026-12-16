@@ -329,6 +329,25 @@ All in `mods/hero.js`.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
 
+## Effects polish (5.5.0)
+
+- **Core fx.** New `fx` kinds:
+  - `flame` — the fire whirl ring;
+  - `meteor` — a fireball falling during the jump;
+  - `strike` — lightning from the sky with cracks on the ground.
+
+  They are drawn by `drawFx` in the emissive pass. The blade storm's three orbiting blades are drawn with the spin; `P.bladeF` flashes them on each tick.
+- **Scorch.** `scorch[]` holds meteor craters. There are at most 6 and each lives 6 s. They are drawn by `groundFx` in the ground pass before the mod `ground` hook, together with the ice crust under enemies with `slowT`. Their embers glow in the emissive pass, and the list is cleared on zone change.
+- **Ice spark.** Player frost shots get `drawShard`, a rotated crystal, plus a rime trail and shards on hit.
+- **Tests.** `__AE.scorch` and `__AE.fx` are exposed for tests.
+- **World mod:**
+  - `fade` is the collapsing rift after a won invasion;
+  - `marks[]` are star impact marks, at most 8, each living 4 s;
+  - the thief's bag is pushed as a draw object behind it;
+  - the caravan's wheels turn and its lantern lights the ground;
+  - the merchant has a staff that waves when the heroine is near;
+  - `petLook` scales the wolf and lightens its fur with its level.
+
 ## Enchanting and daily tasks (5.4.0)
 
 - **Mod bus.** `G.emit(name, ...args)` calls the hook `name` on every mod that has it. It accepts only names that start with `on` and a capital letter, so a mod can't fire core hooks such as `update`. The world mod sends `onWorldEvent(kind)` when an event is won: an invasion closed, a starfall over, the thief caught, the first purchase from a caravan.

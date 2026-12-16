@@ -386,6 +386,28 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(sv.ek===1&&sv.rc===1&&sv.b===1&&sv.cl===3&&sv.roll,`enchant & daily: the locked affix and claimed tasks survive a reload, a new day rolls three fresh tasks ${JSON.stringify(sv)}`);
  check(!errs.length,`enchant & daily: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
+{ // 5.5 effects: rune fx, the meteor crater, lightning, the rift collapse and star marks, drawn for real without page errors
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=stonevale',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const step=n=>p.evaluate(n=>{for(let i=0;i<n;i++)__AE.update(1/60)},n);
+ await p.evaluate(()=>{AE.P.level=16;const c=AE.Z.camp;__AE.tp(c.x+700,c.y);for(const e of AE.enemies.filter(e=>!e.dead&&!e.boss).slice(0,3)){e.x=AE.P.x+70;e.y=AE.P.y+20;e.hp=e.max=1e7;e.dmg=0;e.st='stun';e.t=99}});
+ const kinds=()=>p.evaluate(()=>__AE.fx.map(f=>f.k));
+ await p.evaluate(()=>{AE.setRune('s1',1);AE.P.st=100;AE.P.cd.s1=0});await p.keyboard.press('1');await step(16);const k1=await kinds();await p.waitForTimeout(80);
+ await step(60);await p.evaluate(()=>{AE.setRune('s3',1);AE.P.st=100;AE.P.cd.s3=0});await p.keyboard.press('4');await step(4);const k2=await kinds();await step(30);await p.waitForTimeout(80);
+ const sc=await p.evaluate(()=>__AE.scorch.length);await step(60);
+ await p.evaluate(()=>{AE.setRune('s3',2);AE.P.st=100;AE.P.cd.s3=0});await p.keyboard.press('4');await step(30);const k3=await kinds();await p.waitForTimeout(80);
+ await p.evaluate(()=>{AE.setRune('s2',2);AE.P.st=100;AE.P.cd.s2=0});await p.keyboard.press('2');await step(3);const fr=await p.evaluate(()=>AE.shots.filter(s=>s.kind==='frost'&&!s.hostile).length);await p.waitForTimeout(80);
+ await step(400);const sc2=await p.evaluate(()=>__AE.scorch.length);
+ check(k1.includes('flame')&&k2.includes('meteor')&&sc===1&&k3.includes('strike')&&fr>0&&sc2===0,`fx: the fire whirl leaves a flame ring, the meteor falls and scorches the ground for 6 s, the thunder leap calls lightning, ice sparks fly ${JSON.stringify({k1:[...new Set(k1)],k2:[...new Set(k2)],sc,k3:[...new Set(k3)],fr,sc2})}`);
+ const wv=await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world').dbg,o={};for(const e of AE.enemies)if(!e.boss)e.dead=.001;
+  W.start('inv');const v=W.ev;__AE.tp(v.x+80,v.y);for(let s=0;s<6;s++){for(let i=0;i<10;i++)__AE.update(1/60);for(const e of AE.enemies)if(e.wev===v.id&&!e.dead)AE.hitEnemy(e,1e9,0,0,false,'swing1');for(let i=0;i<10;i++)__AE.update(1/60)}
+  o.fade=!!W.fade;W.start('star');for(let i=0;i<150;i++)__AE.update(1/60);o.marks=W.marks.length;return o});
+ await p.waitForTimeout(120);await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world').dbg;W.start('car');__AE.tp(W.ev.x+60,W.ev.y+30)});await p.waitForTimeout(150);
+ await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world').dbg;W.start('thief');__AE.tp(W.ev.e.x-100,W.ev.e.y)});await p.waitForTimeout(150);
+ check(wv.fade&&wv.marks>0,`fx: a closed rift collapses, falling stars leave glowing marks ${JSON.stringify(wv)}`);
+ check(!errs.length,`fx: no page errors while drawing runes, events, the caravan and the thief${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
  await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());

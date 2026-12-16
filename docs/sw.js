@@ -1,5 +1,5 @@
-const CACHE_NAME='aethernfall-2612160502';
-const CORE=['./','./index.html','./style.css?v=2612160502','./game.js?v=2612160502','./manifest.json?v=2612160502',
+const CACHE_NAME='aethernfall-2612160529';
+const CORE=['./','./index.html','./style.css?v=2612160529','./game.js?v=2612160529','./manifest.json?v=2612160529',
  './assets/textures/grass.png','./assets/textures/dirt.png','./assets/textures/stone.png','./assets/textures/water.png',
  './assets/icon-192.png','./assets/icon-512.png','./assets/apple-touch-icon.png','./assets/splash.webp'];
 
