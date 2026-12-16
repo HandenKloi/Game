@@ -287,6 +287,63 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(!dd.dg&&!dd.dead&&dd.camp<150,`dungeon: dying below wakes you at the camp fire ${JSON.stringify(dd)}`);
  check(!errs.length,`dungeon: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
+{ // dungeon secrets (5.9): a cracked wall hides a vault, a blood altar, a rune puzzle and blessing shrines
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ const W=ms=>p.waitForTimeout(ms),E=(f,a)=>p.evaluate(f,a);
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ await E(()=>__AE.enterDungeon());await p.waitForFunction(()=>!!__AE.dg,null,{timeout:5000});await W(800);
+ // a floor that has all three (generation is seeded, so look for one)
+ const seed=await E(()=>{for(let i=0;i<80;i++){const s=1000+i*37;__AE.dg.seed=s;__AE.dgGen(2);const D=__AE.dg;if(D.cracks.length&&D.rooms.some(r=>r.role==='altar')&&D.puz)return s}return -1});
+ const gen=async()=>{await E(s=>{__AE.dg.seed=s;__AE.dgGen(2);for(const e of AE.enemies)e.dead=true},seed);await W(300)};
+ await gen();
+ const f0=await E(()=>{const D=__AE.dg,c=D.cracks[0],v=D.rooms[c.room];return{seed:__AE.dg.seed,role:v.role,hid:D.hid.reduce((a,b)=>a+b,0),bless:D.objs.filter(o=>o.t==='bless').length,casket:D.objs.some(o=>o.t==='casket'&&o.locked),altar:D.objs.some(o=>o.t==='altar'&&o.st==='idle')}});
+ check(seed>0&&f0.role==='vault'&&f0.hid>=9&&f0.bless===1&&f0.casket&&f0.altar,`secrets: a floor holds a sealed vault, an altar, a locked rune casket and one blessing shrine ${JSON.stringify(f0)}`);
+ // vault: break the cracked wall from outside
+ // the side away from the vault is the room the crack faces
+ const out=await E(()=>{const D=__AE.dg,c=D.cracks[0],v=D.rooms[c.room],a=c.tx<v.x?-1:c.tx>=v.x+v.w?1:0,b2=a?0:c.ty<v.y?-1:1;return[(c.tx+a+.5)*64,(c.ty+b2+.5)*64]});
+ await E(o=>__AE.tp(o[0],o[1]),out);await W(400);
+ const v0=await E(()=>({open:__AE.dg.cracks[0].open,hint:!!__AE.dg.cracks[0].hint}));
+ await E(()=>{__AE.P.dashT=.2});await W(300);
+ const v1=await E(()=>{const D=__AE.dg,c=D.cracks[0],ch=D.objs.find(o=>o.vault);return{open:c.open,hid:D.hid.reduce((a,b)=>a+b,0),chest:!!ch,sec:AE.dgs.ashfield.sec,ch:ch&&[ch.x,ch.y]}});
+ check(!v0.open&&v0.hint&&v1.open&&v1.hid===0&&v1.chest&&v1.sec===1,`secrets: the wall hints when near, a dash breaks it, the vault opens with a chest and counts ${JSON.stringify({v0,v1})}`);
+ await E(o=>__AE.tp(o[0],o[1]+40),v1.ch);await W(300);
+ const inV=await E(o=>Math.hypot(__AE.P.x-o[0],__AE.P.y-o[1]-40)<12,v1.ch);
+ check(inV,`secrets: the heroine can walk into the opened vault`);
+ // altar: three waves inside 30 s, then a tier-2 chest
+ await E(()=>{const o=__AE.dg.objs.find(o=>o.t==='altar');__AE.tp(o.x,o.y+60);__AE.dgUse(o)});await W(500);
+ const ws=[];for(let k=0;k<4;k++){ws.push(await E(()=>{const o=__AE.dg.objs.find(o=>o.t==='altar');const es=AE.enemies.filter(e=>!e.dead&&e.oathA===o);for(const e of es){e._hr=1;AE.hitEnemy(e,1e7,0,0,0,'test')}return o.st+':'+o.wave+':'+es.length}));await W(600)}
+ const al=await E(()=>{const o=__AE.dg.objs.find(o=>o.t==='altar'),ch=__AE.dg.objs.find(o=>o.oath);return{st:o.st,tier:ch&&ch.tier,oath:AE.dgs.ashfield.oath,obj:document.getElementById('objText').textContent}});
+ check(ws[0].startsWith('on:1')&&ws[2].startsWith('on:3')&&al.st==='done'&&al.tier===2&&al.oath===1,`secrets: the oath brings three waves, then a tier-2 chest ${JSON.stringify({ws,al})}`);
+ await gen();await E(()=>{const o=__AE.dg.objs.find(o=>o.t==='altar');__AE.tp(o.x,o.y+60);__AE.dgUse(o)});await W(400);
+ const ob=await E(()=>document.getElementById('objText').textContent);
+ await E(()=>{const s=__AE.dg.rooms[0];__AE.tp(s.cx,s.cy)});await W(400);
+ const af=await E(()=>__AE.dg.objs.find(o=>o.t==='altar').st);
+ check(/Клятва/.test(ob)&&af==='fail',`secrets: the goal line shows the oath; leaving the room breaks it ${JSON.stringify({ob,af})}`);
+ // rune puzzle: a wrong plate hurts and replays, the right order opens the casket
+ await gen();
+ const pz=await E(()=>{const Z=__AE.dg.puz,r=__AE.dg.rooms[Z.room];__AE.tp(r.cx,r.cy);return{seq:Z.seq,pl:Z.pl.map(q=>[q.x,q.y]),c:[r.cx,r.cy]}});
+ await W(300);await p.waitForFunction(()=>__AE.dg.puz.started&&!__AE.dg.puz.showing,null,{timeout:8000});
+ const hp0=await E(()=>__AE.P.hp);await E(q=>__AE.tp(q[0],q[1]),pz.pl[(pz.seq[0]+1)%4]);await W(250);
+ const pw=await E(()=>{const Z=__AE.dg.puz;return{fails:Z.fails,showing:Z.showing,hp:__AE.P.hp}});
+ check(pw.fails===1&&pw.showing&&pw.hp<hp0,`secrets: a wrong rune shocks and replays the order ${JSON.stringify({pw,hp0})}`);
+ await E(q=>__AE.tp(q[0],q[1]),pz.c);await p.waitForFunction(()=>!__AE.dg.puz.showing,null,{timeout:8000});
+ for(const i of pz.seq){await E(q=>__AE.tp(q[0],q[1]),pz.pl[i]);await W(180);await E(q=>__AE.tp(q[0],q[1]),pz.c);await W(150)}
+ const g0=await E(()=>__AE.P.gold);await E(()=>{const ck=__AE.dg.objs.find(o=>o.t==='casket');__AE.tp(ck.x,ck.y+40);__AE.dgUse(ck)});await p.waitForFunction(g=>__AE.P.gold>g,g0,{timeout:4000}).catch(()=>{});
+ const pr=await E(()=>{const Z=__AE.dg.puz,ck=__AE.dg.objs.find(o=>o.t==='casket');return{solved:Z.solved,open:ck.open,gold:__AE.P.gold,runes:AE.dgs.ashfield.runes}});
+ check(pr.solved&&pr.open&&pr.gold>g0&&pr.runes===1,`secrets: the right order opens the casket ${JSON.stringify({...pr,g0})}`);
+ // blessings: each one does its job and runs out
+ const bl=await E(()=>{const P=__AE.P,r={};const d0=AE.pDmg();
+  P.bless=null;__AE.dgUse({t:'bless',k:'fury',x:P.x,y:P.y});r.fury=AE.pDmg()/d0;
+  P.bless=null;__AE.dgUse({t:'bless',k:'stone',x:P.x,y:P.y});P.hp=AE.maxHp();P.iframes=0;const h0=P.hp;AE.hurtPlayer(40,null,false);r.stone=h0-P.hp;
+  P.bless=null;P.hp=AE.maxHp();P.iframes=0;const h1=P.hp;AE.hurtPlayer(40,null,false);r.plain=h1-P.hp;
+  P.bless=null;__AE.dgUse({t:'bless',k:'wind',x:P.x,y:P.y});r.wind=P.bless.k;r.left=Math.round(P.bless.t-AE.time);return r});
+ await W(400);const chip=await E(()=>{const e=document.getElementById('bless'),b=e.getBoundingClientRect();return{shown:!e.classList.contains('hidden'),txt:e.textContent,r:[b.left|0,b.top|0,b.right|0,b.bottom|0]}});
+ await E(()=>{__AE.P.bless.t=AE.time-1});await W(400);const gone=await E(()=>document.getElementById('bless').classList.contains('hidden')&&AE.pDmg()>0);
+ check(bl.fury>1.25&&bl.stone<bl.plain&&bl.wind==='wind'&&bl.left===60&&chip.shown&&/Ветер/.test(chip.txt)&&chip.r[0]<200&&gone,`secrets: fury, stone and wind work for 60 s; the HUD chip shows and goes away ${JSON.stringify({bl,chip,gone})}`);
+ if(shots){await gen();await E(o=>__AE.tp(o[0],o[1]),out);await W(700);await p.screenshot({path:`${shots}/secrets-crack.png`})}
+ check(!errs.length,`secrets: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
 { // skill runes: choose in the hero tab, each variant changes the skill, the choice is saved
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
  await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());

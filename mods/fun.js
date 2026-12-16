@@ -62,9 +62,12 @@ const ACH=[
  {id:'dg1',n:'Спуск во тьму',d:'Пройти подземелье до конца',ok:()=>dgClears()>=1},
  {id:'dgall',n:'Хозяйка глубин',d:'Пройти все пять подземелий',ok:()=>ZIDS.every(z=>((G.dgs||{})[z]||{}).clears>0),p:()=>`${ZIDS.filter(z=>((G.dgs||{})[z]||{}).clears>0).length}/${ZIDS.length}`},
  {id:'rift10',n:'Дно без дна',d:'Дойти до 10-го этажа Разлома',ok:()=>riftDeep()>=10,p:()=>`${Math.min(riftDeep(),10)}/10`},
+ {id:'secret5',n:'Простукивающая стены',d:'Найти 5 тайников в подземельях',ok:()=>dgSum('sec')>=5,p:()=>`${Math.min(dgSum('sec'),5)}/5`},
+ {id:'oath1',n:'Клятва крови',d:'Исполнить клятву у алтаря',ok:()=>dgSum('oath')>=1},
  {id:'rift20',n:'Сквозь бездну',d:'Дойти до 20-го этажа Разлома',ok:()=>riftDeep()>=20,p:()=>`${Math.min(riftDeep(),20)}/20`}
 ];
 const riftDeep=()=>{let n=0;const d=G.dgs||{};for(const k in d)n=Math.max(n,d[k].deep|0);return n};
+const dgSum=k=>{let n=0;const d=G.dgs||{};for(const z in d)n+=d[z][k]|0;return n};
 const dgClears=()=>{let n=0;const d=G.dgs||{};for(const k in d)n+=d[k].clears|0;return n};
 function checkAch(){let k=0;for(const a of ACH)if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=1;const n=a.n;setTimeout(()=>{G.toast(`Достижение · ${n}`);snd.ach();const P=G.P;G.burst(P.x,P.y,'gold',16,150)},400+k++*900)}if(k)G.save()}
 
@@ -488,7 +491,7 @@ const M={id:'fun',name:'Развлечения',version:1,
   const sh=findShore();if(sh)cand(sh,76,G.Z.ponds.some(p=>p===sh.p&&p.lava)?'Рыбачить в лаве':'Рыбачить',startFish,-14)},
  kill(e){if(e.funTrial&&T&&T.cd<=0)trialKill(e);if(e.boss||rnd()<.02)G.drop('map',1,e.x,e.y)},
  collect(k){if(k==='map'&&!S.hint){S.hint=1;setTimeout(()=>G.toast('Карта сокровищ · откройте «Трофеи» в меню'),300)}},
- delve(ev){if(ev==='clear'||ev==='floor'||ev==='rguard')checkAch()},
+ delve(ev){if(ev==='clear'||ev==='floor'||ev==='rguard'||ev==='secret'||ev==='oath'||ev==='runes')checkAch()},
  die(){if(F){F=null}if(Dg){Dg=null}release();if(T)endTrial(false,'Испытание провалено')},
  ground(c,vis){const Z=G.Z;
   if(stone&&vis(stone.x,stone.y+60)){c.strokeStyle=G.rgba(Z.pal.accent,T?.28:.12);c.lineWidth=2;c.beginPath();c.ellipse(stone.x,stone.y*ISO,62,62*ISO,0,0,TAU);c.stroke();

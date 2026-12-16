@@ -329,6 +329,30 @@ All in `mods/hero.js`.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
 
+## Dungeon secrets (5.9.0)
+
+- **Generation.** All of it lives in `genDungeon`, on the floor's seeded `R`.
+  - Spare fight rooms become `'altar'` (floor ≥2, 50%, Rift 60%) or `'runes'` (floor ≥2, 40%, Rift 50%).
+  - A vault (role `'vault'`, 3×3) is carved behind one wall tile of a fight, treasure or shrine room. The wall tile is recorded in `DG.cracks[] {tx,ty,room,open,x,y,hint}`, and the vault's tiles are flagged in `DG.hid` (Uint8Array).
+  - Blessing shrines `{t:'bless',k}` stand in fight, treasure or shrine rooms: one a floor, two in the Rift.
+- **Hidden vault.**
+  - Hidden tiles stay `walk=1`, but the wall pass (`fl`, `dgFl`), the floor painter, `dgReveal`, the render cull `vis` and `dgLights` all treat them as rock.
+  - `crackOpen(c)` runs once something breaks the crack: an attack hit, spin, blade dash, dodge or beam within 92 px (checked in `dgSecrets`). It:
+    - turns the crack tile into floor and clears `hid`;
+    - rebuilds the walls around the crack and the vault with `dgRewall` (the same rules as `genDungeon`, via `dgWtAt`);
+    - drops the floor chunks that overlap the vault;
+    - bumps `dgRec().sec` and fires `hook('delve','secret')`.
+  - `drawCrack` draws on the wall face, or on its top when a wall below hides the face.
+- **Altar.** `altarStart` sets `st:'on'` and `t1=time+30`. `dgSecrets` spawns `altarWave` (summoned elites tagged `e.oathA`) whenever none are alive. After three waves it adds a tier-2 chest with `oath:true` and fires `hook('delve','oath')`. Death, leaving the room or the timer sets `st:'fail'`.
+- **Rune puzzle.** `DG.puz {room,pl[4],seq,step,s0,started,showing,fails,bad,solved}`. The order plays .75 s a rune (`puzLit`). A plate counts on entry (`q.inP` edge). A wrong plate hurts for `6+3·floor`, resets and replays. Solving unlocks the `casket` (gold ×1.5) and fires `hook('delve','runes')`. The hero mod's `chest` hook adds essence and a gem to a casket.
+- **Blessings.** `BLESS` defines the kinds, `P.bless {k,t}` holds the active one and `blessOn(k)` tests it.
+  - fury: ×1.3 in `pDmg`;
+  - wind: ×1.25 move speed, half the dodge cooldown;
+  - stone: ×.7 in `hurtPlayer`, plus thorns `hitEnemy(src,pDmg()*.35)`.
+  The blessing is cleared on respawn. The `#bless` chip under the bars is driven by `uiTick`.
+- **Records.** `dgs[zone]` keeps `sec`, `oath` and `runes` through the load sanitiser. The fun mod's trophies `secret5` and `oath1` read them.
+- **Tests.** `__AE.dgGen(floor)` regenerates the current floor (with chunks cleared) for tests.
+
 ## Arsenal (5.8.0)
 
 - **Data.** `SK` gains `a1`–`a3`, each with `alt` naming its slot. `ALT` maps slot to alternate, and `RUNES.a1`–`a3` hold their forms.

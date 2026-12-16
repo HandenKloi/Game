@@ -99,7 +99,7 @@ declare namespace AE {
     perfect?(): void; dodge?(): void;
     skill?(key: 's1' | 's2' | 's3'): void;
     /** Dungeon events: 'floor' (n), 'clear' (zoneId), 'rguard' (a Rift guardian, zoneId), 'exit' (zoneId). */
-    delve?(event: 'floor' | 'clear' | 'rguard' | 'exit', arg: number | ZoneId): void;
+    delve?(event: 'floor' | 'clear' | 'rguard' | 'exit' | 'secret' | 'oath' | 'runes', arg: number | ZoneId): void;
     /** A dungeon chest opened; tier 0 room, 1 arena, 2 guardian. */
     chest?(chest: Point & { tier: number }): void;
     /** Signals from other mods sent with `G.emit('onName', ...)`; the world mod sends `onWorldEvent('inv' | 'star' | 'thief' | 'car')` when an event is won. */
@@ -196,7 +196,7 @@ declare namespace AE {
     // dungeons
     /** null on the surface; floor, floors, name and done below ground. */
     readonly dungeon: { zone: ZoneId; floor: number; floors: number; name: string; done: boolean; rift: boolean; aff: string[] } | null;
-    readonly dgs: Record<string, { best: number; clears: number; deep?: number }>;
+    readonly dgs: Record<string, { best: number; clears: number; deep?: number; sec?: number; oath?: number; runes?: number }>;
     /** True for a wall or a locked door below ground; always false on the surface. */
     solidAt(x: number, y: number): boolean;
     /** Draws the heroine as she looks now (gear included) into a canvas: the hero tab portrait. */

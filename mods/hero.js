@@ -220,7 +220,7 @@ const okE=it=>{const o=ok(it);if(o)Object.assign(o,enchOk(it,o.af));return o};
   if(s.thorns>0&&!src.dead&&Math.hypot(src.x-P().x,src.y-P().y)<180)G.hitEnemy(src,amt*s.thorns,40,Math.atan2(src.y-P().y,src.x-P().x),false,'thorns');
   if(src.champ){if(src.champ.includes('vamp')&&!src.dead){src.hp=Math.min(src.max,src.hp+amt*1.5);G.addText(src.x,src.y-70,'+'+R(amt*1.5),'#ff6a7a',13)}if(src.champ.includes('frost'))G.chill()}},
  // dungeon chests: one item, better with the chest tier (0 room, 1 arena, 2 guardian)
- chest(o){const w=[[30,45,20,5,0],[0,40,40,17,3],[0,0,45,40,15]][o.tier|0]||[30,45,20,5,0];for(let i=0;i<(o.tier===2?2:1);i++)dropItem(gen(rollRarity(w),itemLevel()+(o.tier|0)),o.x,o.y+12);if((o.tier|0)>=1&&rnd()<.4)dropGem(o.x,o.y+12)},
+ chest(o){const w=[[30,45,20,5,0],[0,40,40,17,3],[0,0,45,40,15]][o.tier|0]||[30,45,20,5,0];for(let i=0;i<(o.tier===2?2:1);i++)dropItem(gen(rollRarity(w),itemLevel()+(o.tier|0)),o.x,o.y+12);if((o.tier|0)>=1&&rnd()<.4)dropGem(o.x,o.y+12);if(o.casket){G.give('essence',2+(rnd()*3|0),true);dropGem(o.x,o.y+12)}},
  // a Rift guardian always leaves a set piece and a gem
  delve(ev){if(ev!=='rguard')return;const p=P();dropItem(makeItem(3,itemLevel()+2,null,null,pick(SETK)),p.x,p.y-30);dropGem(p.x,p.y-30)},
  kill(e){if(e.champ&&e.champ.includes('blast'))blasts.push({x:e.x,y:e.y,t:0,dmg:e.dmg*1.6});rollDrop(e);

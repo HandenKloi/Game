@@ -81,7 +81,7 @@ Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `
 | `hurt(amount, src)` | the player took damage; `src` is the enemy (`src.dk==='enemy'`), a shot or `null` |
 | `perfect()` / `dodge()` | a perfect dodge / any dodge |
 | `skill(key)` | a skill fired (`'s1'`, `'s2'`, `'s3'`) |
-| `delve(event, arg)` | dungeon events: `'floor'` (floor number), `'clear'`, `'rguard'` (a Rift guardian, every fifth floor past the third) and `'exit'` (zone id) |
+| `delve(event, arg)` | dungeon events: `'floor'` (floor number), `'clear'`, `'rguard'` (a Rift guardian, every fifth floor past the third), `'exit'` (zone id), and since 5.9 `'secret'` (a vault wall broken), `'oath'` (a blood altar's three waves survived) and `'runes'` (a rune puzzle solved), each with the zone id |
 | `chest(o)` | a dungeon chest opened: `{x, y, tier}` (0 room, 1 arena, 2 guardian) |
 | `onName(...)` | any hook whose name starts with `on` and a capital letter is a signal from another mod, sent with `G.emit('onName', ...)`. The world mod sends `onWorldEvent(kind)` (`'inv' 'star' 'thief' 'car'`) when an event is won (5.4) |
 | `filters: {name: (value)=>value}` | stat pipelines: `maxHp`, `dmg`, `armor` (0–0.75 reduction), `speed` (multiplier, base 1), `crit` (chance, base .1), `gold` (per-pickup amount), `xp` (per-gain amount), `ambient` (light-map ambient hex colour), `critMul` (base 1.8), `dmgVs(v, enemy, src)` (damage against one enemy), `taken(v, src)` (damage the player takes, after armor), `lethal(0)` (return hp > 0 to survive a killing blow; the first mod that does wins), `cd(v, key)` (cooldown multiplier, clamped 0.3–2), `stRegen` and `regen` (multipliers of stamina and out-of-combat health regen) |
@@ -168,7 +168,7 @@ The repo's own end-to-end test is `tests/smoke.js` (see `tests/README.md`); run 
 The game must show zero console errors.
 
 ## Rift and runes (5.1)
-- `G.dungeon.rift` is true below the third floor. `G.dungeon.aff` lists the floor's affix keys: `swift stone fury horde traps greed`. `G.dgs[zone].deep` is the record depth.
+- `G.dungeon.rift` is true below the third floor. `G.dungeon.aff` lists the floor's affix keys: `swift stone fury horde traps greed`. `G.dgs[zone].deep` is the record depth; `sec`, `oath` and `runes` count vaults opened, oaths kept and puzzles solved (5.9).
 - `G.RUNES[k]` is the list of forms of skill `k` (`s1`, `s2`, `s3`): `{n, d, lvl?}`. `G.runeOf(k)` returns the worn index (0 while the chosen one is locked). `G.setRune(k, i)` returns false for a rune above the hero's level.
 - `G.SK` lists skills by id (`s1`–`s3`, `pot` and the alternates `a1`–`a3` from 5.8, which carry `alt`: their slot). `G.ALT[slot]` is the alternate of a slot, `G.skillOf(slot)` the id the slot holds now, and `G.setAlt(slot, on)` wears the alternate (or the base skill); it returns false while the alternate is locked. Alternates hit with their slot's source (`'s1'`…`'s3'`), so `hit` and `filters` see them as that slot. `G.runeOf`/`G.setRune` take skill ids, alternates included.
 - `G.ignite(e, dps)` sets an enemy alight for 3 s: half of `dps` every 0.5 s, shown with flames (5.2).
