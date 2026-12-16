@@ -319,3 +319,12 @@ Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms 
   - `ignite(e,dps)` sets `e.burnT`/`e.burnD`, ticked every 0.5 s in the enemy loop.
   - `s.slow` shots set `e.slowT`, which slows to 55% in the same move step as `e.sm`. `s.chain` calls `chainBolt`, which draws `fx` of kind `bolt`.
   - «Громовой прыжок» queues `P.after` quakes.
+
+## Gems, sockets and sets (5.2.0)
+All in `mods/hero.js`.
+- **Gems.** `GEM` (ruby/sapph/emer/ame → stat and base value) × `GRADE` (×1, ×2, ×3.5). Gems are registered items `gem_<kind>_<1..3>` in the shared inventory.
+  - `dropGem` is called from `rollDrop`: bosses always, champions 25%. It is also called from `chest` (tier ≥1: 40%) and `delve('rguard')`.
+- **Sockets.** Items carry `so` (sockets) and `g` (gem keys or null), capped by `MAXSO`. `itemStats` adds the gem stats, so `power`, `statLines` and the ▲/▼ compare need no extra code. The load sanitiser is `sockOk`.
+- **Sets.** Three `SETS` of four fixed-name pieces. `gen(r,lv)` turns 12% of epics into set pieces in zone i ≥2 or below ground. `calc()` fills `s.sets` (counts), adds the two-piece bonuses and sets `s.set4` flags.
+  - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
+  - `dress()` uses the set look.

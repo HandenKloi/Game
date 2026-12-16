@@ -307,6 +307,29 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(burn>0&&lock===false&&sv.s1===1&&sv.s2===1&&sv.s3===2,`runes: the fire whirl sets enemies alight, a locked rune can't be taken, the choice survives a reload ${JSON.stringify({burn,lock,sv})}`);
  check(!errs.length,`runes: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
+{ // gems & sets: sockets take gems, punching and cutting cost, set bonuses and the 4-piece effect, save
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const id=await p.evaluate(()=>{const D=__AE.mods.find(m=>m.id==='hero').dbg;AE.P.gold=5000;AE.give('essence',100,true);const w=D.makeItem(3,10,'weapon');w.so=1;w.g=[null];D.give(w);AE.give('gem_ruby_1',4,true);return w.id});
+ await p.evaluate(()=>AE.openSheet('hero'));await p.waitForTimeout(200);await p.click(`[data-a=equip][data-k="${id}"]`);await p.waitForTimeout(100);
+ const d0=await p.evaluate(()=>AE.pDmg());
+ await p.click('[data-a=sock][data-k="weapon:0"]');await p.waitForTimeout(100);await p.click('[data-a=gemin][data-k="weapon:0:gem_ruby_1"]');await p.waitForTimeout(100);
+ const d1=await p.evaluate(()=>({d:AE.pDmg(),n:AE.count('gem_ruby_1')}));
+ await p.click('[data-a=punch][data-k=weapon]');await p.waitForTimeout(100);
+ const pu=await p.evaluate(()=>({so:__AE.mods.find(m=>m.id==='hero').dbg.S.eq.weapon.so,ess:AE.count('essence'),gold:AE.P.gold}));
+ await p.click('[data-a=cut][data-k=gem_ruby_1]');await p.waitForTimeout(100);
+ const cu=await p.evaluate(()=>({r1:AE.count('gem_ruby_1'),r2:AE.count('gem_ruby_2')}));
+ check(d1.d>d0&&d1.n===3&&pu.so===2&&pu.ess===80&&pu.gold===4700&&cu.r1===0&&cu.r2===1,`gems: a ruby in a socket raises damage, a new socket costs essence and gold, three stones cut into one better ${JSON.stringify({d0,d1,pu,cu})}`);
+ const st=await p.evaluate(()=>{const D=__AE.mods.find(m=>m.id==='hero').dbg,S=D.S;S.eq.helm=D.makeItem(3,10,'helm',null,'ash');S.eq.chest=D.makeItem(3,10,'chest',null,'ash');D.calc();const two=D.stats.sets.ash===2&&!D.stats.set4.ash;const dm2=AE.pDmg();
+  S.eq.weapon.set=null;S.eq.boots=D.makeItem(3,10,'boots',null,'ash');S.eq.weapon=Object.assign(D.makeItem(3,10,'weapon',null,'ash'),{so:2,g:['gem_ruby_1',null]});D.calc();
+  const E=AE.enemies.filter(e=>!e.dead)[0],P=AE.P;E.x=P.x+40;E.y=P.y;AE.hitEnemy(E,10,0,0,false,'swing1');return{two,four:!!D.stats.set4.ash,burn:E.burnT>AE.time,name:S.eq.chest.name}});
+ check(st.two&&st.four&&st.burn&&st.name==='Латы Ильмара',`sets: two pieces give the bonus, all four set enemies alight ${JSON.stringify(st)}`);
+ await p.evaluate(()=>{AE.closeSheet();AE.save()});await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const sv=await p.evaluate(()=>{const S=__AE.mods.find(m=>m.id==='hero').dbg.S;return{set:S.eq.boots&&S.eq.boots.set,g:S.eq.weapon&&S.eq.weapon.g,r2:AE.count('gem_ruby_2')}});
+ check(sv.set==='ash'&&sv.g&&sv.g[0]==='gem_ruby_1'&&sv.r2===1,`gems & sets: sockets, stones and set pieces survive a reload ${JSON.stringify(sv)}`);
+ check(!errs.length,`gems & sets: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
  await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());

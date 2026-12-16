@@ -169,3 +169,4 @@ The game must show zero console errors.
 ## Rift and runes (5.1)
 - `G.dungeon.rift` is true below the third floor. `G.dungeon.aff` lists the floor's affix keys: `swift stone fury horde traps greed`. `G.dgs[zone].deep` is the record depth.
 - `G.RUNES[k]` is the list of forms of skill `k` (`s1`, `s2`, `s3`): `{n, d, lvl?}`. `G.runeOf(k)` returns the worn index (0 while the chosen one is locked). `G.setRune(k, i)` returns false for a rune above the hero's level.
+- `G.ignite(e, dps)` sets an enemy alight for 3 s: half of `dps` every 0.5 s, shown with flames (5.2).

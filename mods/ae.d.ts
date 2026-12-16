@@ -201,6 +201,8 @@ declare namespace AE {
     readonly RUNES: Record<'s1' | 's2' | 's3', { n: string; d: string; lvl?: number }[]>;
     runeOf(k: 's1' | 's2' | 's3'): number;
     setRune(k: 's1' | 's2' | 's3', i: number): boolean;
+    /** Sets an enemy alight for 3 s: half of dps every 0.5 s. */
+    ignite(e: any, dps: number): void;
 
     // collision and placement
     addCollider(x: number, y: number, r: number): Point;

@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='5.1.0';
+const VERSION='5.2.0';
 const $=id=>document.getElementById(id);
 const cv=$('game');let ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -1426,7 +1426,7 @@ const G={
  get P(){return P},get time(){return time},get zoneId(){return zoneId},get Z(){return Z},get cycle(){return cycle},get camp(){return camp},get enemies(){return enemies},get nodes(){return nodes},get props(){return props},get cam(){return cam},get paused(){return paused},get W(){return W},get H(){return H},get Zm(){return Zm},get useTarget(){return useTarget},get booted(){return booted},get questStep(){return qcur()},get qs(){return qs},
  ZONES,ET,NODE,SK,LOOK,ITEM,GLOW,ISO,TAU,WW,WH,
  clamp,lerp,hyp,rnd,rng,h2,rgba,shade,easeOut,angDiff,
- maxHp,RUNES,setRune,runeOf,pDmg,armorRed,
+ maxHp,RUNES,setRune,runeOf,ignite,pDmg,armorRed,
  register(m){if(!m||MODS.includes(m))return;MODS.push(m);Object.assign(m,{_ms:0,_acc:0,_over:0,_under:0,avg:0});
   initing=m;try{m.init&&m.init(G)}catch(e){modFail(m,'init',e)}initing=null;
   if(m.id&&m.load){let d=modRaw[m.id];const from=modvRaw[m.id]|0||1,to=m.version|0||1;
@@ -1460,6 +1460,6 @@ globalThis.AE=G;
 globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss},
  get gate(){return gate},get dg(){return DG},enterDungeon,exitDungeon,dgDescend,dgLeave,dgUse,collide};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4018').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4019').catch(()=>{})}catch{}
 boot();
 })();
