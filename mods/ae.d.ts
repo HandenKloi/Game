@@ -201,9 +201,15 @@ declare namespace AE {
     solidAt(x: number, y: number): boolean;
     /** Draws the heroine as she looks now (gear included) into a canvas: the hero tab portrait. */
     portrait(canvas: HTMLCanvasElement): void;
-    readonly RUNES: Record<'s1' | 's2' | 's3', { n: string; d: string; lvl?: number }[]>;
-    runeOf(k: 's1' | 's2' | 's3'): number;
-    setRune(k: 's1' | 's2' | 's3', i: number): boolean;
+    readonly RUNES: Record<'s1' | 's2' | 's3' | 'a1' | 'a2' | 'a3', { n: string; d: string; lvl?: number }[]>;
+    runeOf(k: 's1' | 's2' | 's3' | 'a1' | 'a2' | 'a3'): number;
+    setRune(k: 's1' | 's2' | 's3' | 'a1' | 'a2' | 'a3', i: number): boolean;
+    /** The alternate skill of each slot. */
+    readonly ALT: Record<'s1' | 's2' | 's3', 'a1' | 'a2' | 'a3'>;
+    /** The skill id a slot holds now. */
+    skillOf(k: 's1' | 's2' | 's3' | 'pot'): 's1' | 's2' | 's3' | 'pot' | 'a1' | 'a2' | 'a3';
+    /** Wear the alternate skill of a slot (true) or its base one (false); false if the alternate is still locked. */
+    setAlt(k: 's1' | 's2' | 's3', on: boolean): boolean;
     /** Sets an enemy alight for 3 s: half of dps every 0.5 s. */
     ignite(e: any, dps: number): void;
     /** Calls the hook `n` on every mod that has it. Only names that start with "on" and a capital letter, so a mod can't fire core hooks. */

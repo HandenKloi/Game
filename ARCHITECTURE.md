@@ -329,6 +329,17 @@ All in `mods/hero.js`.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
 
+## Arsenal (5.8.0)
+
+- **Data.** `SK` gains `a1`–`a3`, each with `alt` naming its slot. `ALT` maps slot to alternate, and `RUNES.a1`–`a3` hold their forms.
+- **State.** `P.alt[slot]` (0/1) is saved as `p.alt`; a missing field means the base skills. `P.runes` gains a1–a3 keys. `skillOf(slot)` returns the worn id (the alternate only once its level is reached); `setAlt(slot,on)` checks the level.
+- **Slot sharing.** A slot keeps its button, `P.cd[slot]`, the `skill` hook argument and the hit source `'s1'`–`'s3'`. Talents, `filt('cd')`, daily tasks and mods therefore treat an alternate as its slot.
+- **`bladeDash(m)`.** `P.bd` moves 260 px in .24 s with iframes; `dashCut` hits each enemy once per dash. `P.echo` replays the path .45 s later. `P.recast` `{n,until}` lets «Тройной рывок» skip the cooldown twice, and the button gets `.recast`. Attack, dodge and skills wait while `P.bd` runs.
+- **`starOrb(ru)`.** A shot with `kind:'orb'`, stepped by `orbStep` ahead of the generic shot code. It stops at dungeon walls, pulses every .25 s, the pull rune moves non-boss enemies and the nova rune bursts at the end. It is drawn by `drawOrb` in the emissive pass.
+- **`aegis(ru)`.** Sets `P.shield {hp,max,t,ru,hit,t0}`. `hurtPlayer` routes damage through `shieldTake` first (the reflect rune hits `src` when it is an enemy). `aegisEnd(broke)` does the knockback flash, plus shards with the reflect rune. `pDmg` and the swing time read the inspire rune. It is drawn by `drawAegis` in the emissive pass.
+- **Cleanup.** `updBlade(dt)` runs inside `updPlayer` and ends the shield on time. Zone changes clear `bd`/`echo`/`recast`, and a respawn clears all four.
+- **UI.** `uiTick` swaps the button path from `SKI[id]` and the `aria-label` when the slot's skill changes. The hero mod's «Навыки» tab draws `.hr-alt` toggles that call `G.setAlt`.
+
 ## Boss phases (5.7.0)
 
 - **Phases.** Phases are core-only, in `hitEnemy`. A boss hit that crosses 66% or 33% of `e.max` clamps hp to the threshold and calls `bossPhase(e,n)`. That function:

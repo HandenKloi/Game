@@ -53,6 +53,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .btn.press{transform:scale(.9)}
 .btn.dim{opacity:.5}
 .btn.locked{opacity:.3}
+.btn.recast{box-shadow:0 0 0 2px rgba(190,230,255,.85),0 0 18px rgba(150,210,255,.7);animation:rcp .5s ease-in-out infinite alternate}@keyframes rcp{to{box-shadow:0 0 0 2px rgba(190,230,255,.4),0 0 8px rgba(150,210,255,.3)}}
 .btn em{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font:700 10px/1 system-ui;font-style:normal;color:var(--gold);z-index:1;white-space:nowrap}
 .pot em{left:auto;right:-5px;bottom:-5px;transform:none;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center;background:var(--gold);color:#1d1508;font-size:11px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .btn.locked em::before{content:'ур.'}

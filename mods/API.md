@@ -170,6 +170,7 @@ The game must show zero console errors.
 ## Rift and runes (5.1)
 - `G.dungeon.rift` is true below the third floor. `G.dungeon.aff` lists the floor's affix keys: `swift stone fury horde traps greed`. `G.dgs[zone].deep` is the record depth.
 - `G.RUNES[k]` is the list of forms of skill `k` (`s1`, `s2`, `s3`): `{n, d, lvl?}`. `G.runeOf(k)` returns the worn index (0 while the chosen one is locked). `G.setRune(k, i)` returns false for a rune above the hero's level.
+- `G.SK` lists skills by id (`s1`–`s3`, `pot` and the alternates `a1`–`a3` from 5.8, which carry `alt`: their slot). `G.ALT[slot]` is the alternate of a slot, `G.skillOf(slot)` the id the slot holds now, and `G.setAlt(slot, on)` wears the alternate (or the base skill); it returns false while the alternate is locked. Alternates hit with their slot's source (`'s1'`…`'s3'`), so `hit` and `filters` see them as that slot. `G.runeOf`/`G.setRune` take skill ids, alternates included.
 - `G.ignite(e, dps)` sets an enemy alight for 3 s: half of `dps` every 0.5 s, shown with flames (5.2).
 - `G.emit(name, ...args)` sends a signal to every mod that has the hook `name` (5.4). Only names like `onSomething` pass, so core hooks can't be fired this way.
 - `G.drawWolf(o)` draws a wolf with the core art (5.3). `o` needs `x y face phase moving st t windT flash dead boss` and `d:{s, fur, dark, eye}`.

@@ -425,6 +425,36 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(r.K.g>0&&r.K.x>0&&inR(r.inv.g,5,25)&&inR(r.inv.x,5,25)&&inR(r.ct.g,5,22)&&inR(r.ct.x,5,22)&&inR(r.daily.g,7,35)&&inR(r.daily.x,7,35),`economy: an invasion, a contract and a daily task pay within their corridors in kills of the zone ${JSON.stringify(r)}`);
  check(!errs.length,`economy: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
+{ // arsenal (5.8): each slot also holds a second skill with two runes; the choice survives a reload and old saves keep the base skills (every hit crits here, so damage compares without crit luck)
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const lk=await p.evaluate(()=>({l:AE.P.level,s3:AE.setAlt('s3',true),s1:AE.setAlt('s1',true),id:AE.skillOf('s1'),n:AE.SK.a1.n}));
+ await p.waitForTimeout(250);const lab=await p.evaluate(()=>document.querySelector('[data-a="s1"]').getAttribute('aria-label'));
+ check(lk.l<9&&lk.s3===false&&lk.s1===true&&lk.id==='a1'&&lab===lk.n,`arsenal: a locked alternate can't be worn, an open one takes the slot and its button ${JSON.stringify({...lk,lab})}`);
+ const r=await p.evaluate(()=>{const P=AE.P,up=n=>{for(let i=0;i<n;i++)__AE.update(1/60)},o={},X=P.x,Y=P.y;P.level=20;
+  const press=s=>{const b=document.querySelector('[data-a="'+s+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))};
+  const dummy=(dx,dy)=>{const e=AE.spawnEnemy('imp',P.x+dx,P.y+dy,'t');e._hr=1;e.hp=e.max=1e6;e.dmg=0;e.st='stun';e.t=99;return e};
+  const go=(slot,ru,place,extra)=>{for(const e of __AE.enemies)e.dead=true;up(1);for(const e of __AE.enemies)e.dead=true;__AE.tp(X,Y);AE.setAlt(slot,true);AE.setRune(AE.skillOf(slot),ru);P.cd[slot]=0;P.st=100;P.iframes=0;P.shield=null;P.hp=AE.maxHp();P.dir=0;P.empower=AE.time+999;
+   const es=place.map(([x,y])=>dummy(x,y));press(slot);if(extra)extra(es);up(150);return es.map(e=>Math.round(1e6-e.hp))};
+  o.dash=go('s1',0,[[120,0],[200,0]]);o.echo=go('s1',1,[[120,0]]);o.triple=go('s1',2,[[120,0]],()=>{up(20);P.st=100;press('s1');up(20);P.st=100;press('s1')});
+  o.orb=go('s2',0,[[150,0]]);o.nova=go('s2',1,[[150,0],[300,30]]);o.pull=go('s2',2,[[150,0],[200,120]]);
+  o.dash1=go('s1',0,[[120,0]]);
+  go('s3',0,[]);const S=P.shield;o.sh=!!S&&S.max>0;const h=P.hp;const att=dummy(60,0);AE.hurtPlayer(20,att,false);o.absorb=P.hp===h&&!!P.shield&&P.shield.hp<S.max;up(60*6);o.burst=Math.round(1e6-att.hp);o.ended=!P.shield;
+  AE.setRune('a3',1);P.cd.s3=0;P.st=100;press('s3');P.iframes=0;const a0=att.hp;AE.hurtPlayer(100,att,false);o.reflect=Math.round(a0-att.hp);
+  AE.setRune('a3',2);P.shield=null;P.cd.s3=0;P.st=100;const d0=AE.pDmg();press('s3');o.buff=+(AE.pDmg()/d0).toFixed(2);P.shield=null;
+  P.empower=0;for(const e of __AE.enemies)e.dead=true;AE.setAlt('s1',true);AE.setRune('a1',1);AE.setAlt('s2',false);AE.setAlt('s3',true);AE.save();return o});
+ check(r.dash.every(x=>x>0)&&r.echo[0]>r.dash1[0]*1.2&&r.triple[0]>r.dash1[0]*1.8&&r.orb[0]>0&&r.nova[1]>0&&r.pull[1]>0,`arsenal: the blade dash cuts everyone on its path, the echo and the triple dash add more, the star orb burns, the supernova bursts, the pull drags enemies in ${JSON.stringify(r)}`);
+ check(r.sh&&r.absorb&&r.burst>0&&r.ended&&r.reflect>0&&r.buff===1.25,`arsenal: the Aethern shield absorbs, flashes at the end, reflects with its rune and lifts damage with the other ${JSON.stringify(r)}`);
+ await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const sv=await p.evaluate(()=>({s1:AE.skillOf('s1'),s2:AE.skillOf('s2'),s3:AE.skillOf('s3'),ru:AE.runeOf('a1')}));
+ const key=await p.evaluate(()=>Object.keys(localStorage).find(k=>/^aethernfall_try_ashfield$/.test(k)));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(k=>{const o=JSON.parse(localStorage.getItem(k));delete o.p.alt;for(const x of['a1','a2','a3'])delete o.p.runes[x];localStorage.setItem(k,JSON.stringify(o))},key);
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const old=await p.evaluate(()=>({s1:AE.skillOf('s1'),s3:AE.skillOf('s3'),ru:AE.runeOf('a1')}));
+ check(sv.s1==='a1'&&sv.s2==='s2'&&sv.s3==='a3'&&sv.ru===1&&old.s1==='s1'&&old.s3==='s3'&&old.ru===0,`arsenal: the slots and runes survive a reload; an old save keeps the base skills ${JSON.stringify({sv,old,key})}`);
+ check(!errs.length,`arsenal: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
 { // bosses (5.7): a title card, three phases with an untouchable roar, no skipping a phase, the six new attacks hurt and the wave can be dodged
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
  await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
