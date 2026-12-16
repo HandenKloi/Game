@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='5.0.0';
+const VERSION='5.1.0';
 const $=id=>document.getElementById(id);
 const cv=$('game');let ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -110,6 +110,10 @@ const ET={
  voidlich:{n:'Пожиратель света',hp:1150,dmg:21,spd:78,r:26,range:62,wind:.7,rec:.8,cd:.95,aggro:520,xp:280,gold:[110,160],atk:['melee','spikes','fan','nova'],boss:1,draw:'voidlich',s:1.6,h:96,shot:'soul',summon:'starknight',spk:'star'},
  ember:{n:'Повелитель пепла',hp:1500,dmg:20,spd:88,r:28,range:330,wind:.7,rec:.8,cd:.8,aggro:470,xp:380,gold:[130,180],atk:['fan','nova','shot'],boss:1,ranged:1,draw:'ember',s:1.3,h:96}
 };
+// skill runes (5.1): every skill has its base form and two variants that open with level; one is worn at a time
+const RUNES={s1:[{n:'Вихрь',d:'Два оборота клинком вокруг себя'},{n:'Огненный вихрь',lvl:6,d:'Поджигает задетых врагов: урон ещё 3 секунды'},{n:'Буря клинков',lvl:10,d:'Кружит вдвое дольше, бьёт чаще и затягивает врагов к вам'}],
+ s2:[{n:'Искра',d:'Три снаряда веером, каждый пробивает трёх врагов'},{n:'Цепная молния',lvl:8,d:'Один мощный разряд перескакивает ещё на трёх врагов рядом'},{n:'Ледяная искра',lvl:12,d:'Пять осколков широким веером, замедляют врагов на 2,5 с'}],
+ s3:[{n:'Небесный удар',d:'Прыжок к врагу, удар по площади и оглушение'},{n:'Метеор',lvl:11,d:'Шире и сильнее, поджигает врагов; перезарядка на 3 с дольше'},{n:'Громовой прыжок',lvl:15,d:'После приземления ещё два толчка расходятся кругами'}]};
 const SK={s1:{lvl:2,cd:7,st:30,n:'Вихрь'},s2:{lvl:4,cd:4.5,st:22,n:'Искра'},s3:{lvl:7,cd:9,st:35,n:'Небесный удар'},pot:{lvl:1,cd:1.2,st:0,n:'Зелье'}};
 const SWORDS=['Меч следопыта','Закалённый меч','Серебряный клинок','Рунный клинок','Клинок зари','Пламенная грань'];
 const ARMORS=['Кожаная куртка','Стёганый доспех','Кольчуга','Чешуйчатый доспех','Латы стража','Пепельные латы'];
@@ -117,7 +121,7 @@ const BLADE=['#c9d0d8','#dde4ec','#eef3f8','#a9e6ff','#ffe7a8','#ffb27a'];
 
 /* ---------- state ---------- */
 const P={x:0,y:0,vx:0,vy:0,r:14,dir:0,face:1,phase:0,moving:false,flash:0,hp:120,st:100,stDelay:0,level:1,xp:0,gold:20,inv:{herb:0,wood:0,ore:0},pot:2,sword:0,armor:0,
- atkT:0,atkDur:.3,combo:0,lastSwing:-9,atkHit:false,buffer:0,swingSide:1,dashT:0,dashX:0,dashY:0,dashCd:0,lastDodge:-9,iframes:0,perfectReady:false,spinT:0,spinTicks:0,empower:0,dead:false,lastHurt:-9,cd:{s1:0,s2:0,s3:0,pot:0},lvlFx:0,slowT:0,leapT:0,lz:0};
+ atkT:0,atkDur:.3,combo:0,lastSwing:-9,atkHit:false,buffer:0,swingSide:1,dashT:0,dashX:0,dashY:0,dashCd:0,lastDodge:-9,iframes:0,perfectReady:false,spinT:0,spinTicks:0,empower:0,dead:false,lastHurt:-9,cd:{s1:0,s2:0,s3:0,pot:0},runes:{s1:0,s2:0,s3:0},after:[],lvlFx:0,slowT:0,leapT:0,lz:0};
 const maxHp=()=>Math.round(filt('maxHp',120+(P.level-1)*14+P.armor*28));
 const pDmg=()=>Math.round(filt('dmg',20+(P.level-1)*3+P.sword*7));
 const armorRed=()=>clamp(filt('armor',Math.min(.5,P.armor*.06)),0,.75);
@@ -161,7 +165,7 @@ const TRY=(()=>{try{const z=new URLSearchParams(location.search).get('zone');ret
 const SAVE=TRY?'aethernfall_try_'+TRY:'aethernfall_save_v40',SAVE_PREV=SAVE+'_prev';
 let lastBackup=0,saveWarned=false,noSave=false,restoredFromPrev=false;
 const validSave=s=>!!(s&&typeof s==='object'&&s.p&&typeof s.p==='object');
-function saveStr(){const mods=Object.assign({},modRaw),modv=Object.assign({},modvRaw);for(const m of MODS)if(m.id&&m.save&&!m.off)try{mods[m.id]=m.save();modv[m.id]=m.version|0||1}catch(e){modFail(m,'save',e)}return JSON.stringify({v:4,zoneId,cycle,qs,dgs,mods,modv,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp)}})}
+function saveStr(){const mods=Object.assign({},modRaw),modv=Object.assign({},modvRaw);for(const m of MODS)if(m.id&&m.save&&!m.off)try{mods[m.id]=m.save();modv[m.id]=m.version|0||1}catch(e){modFail(m,'save',e)}return JSON.stringify({v:4,zoneId,cycle,qs,dgs,mods,modv,p:{level:P.level,xp:P.xp,gold:P.gold,inv:P.inv,pot:P.pot,sword:P.sword,armor:P.armor,hp:Math.round(P.hp),runes:P.runes}})}
 // Main slot + a backup slot refreshed at most once a minute from the last good main save.
 function save(){if(noSave)return;const str=saveStr(),now=Date.now();
  if(now-lastBackup>=60000){const cur=store.get(SAVE);if(cur&&cur!==str&&validSave(parse(cur))){store.set(SAVE_PREV,cur);lastBackup=now}}
@@ -175,12 +179,13 @@ function load(){
  if(!s)return;
  zoneId=ZONES[s.zoneId]?s.zoneId:'mistwood';cycle=clamp(s.cycle|0,0,9);
  if(s.qs)for(const k in qs)if(s.qs[k])qs[k]={s:clamp(s.qs[k].s|0,0,4),c:Math.max(0,s.qs[k].c|0)};
- if(s.dgs&&typeof s.dgs==='object')for(const k in s.dgs)if(ZONES[k]&&s.dgs[k])dgs[k]={best:clamp(s.dgs[k].best|0,0,3),clears:clamp(s.dgs[k].clears|0,0,999)};
+ if(s.dgs&&typeof s.dgs==='object')for(const k in s.dgs)if(ZONES[k]&&s.dgs[k])dgs[k]={best:clamp(s.dgs[k].best|0,0,3),clears:clamp(s.dgs[k].clears|0,0,999),deep:clamp(s.dgs[k].deep|0,0,999)};
  const p=s.p||{},inv=p.inv||{};
  P.level=clamp(p.level|0||1,1,60);P.xp=Math.max(0,+p.xp||0);P.gold=Math.max(0,p.gold|0);
  P.inv={herb:0,wood:0,ore:0};for(const k in inv)if(/^[a-z_0-9]{1,24}$/i.test(k))P.inv[k]=Math.max(0,inv[k]|0);modRaw=s.mods&&typeof s.mods==='object'?s.mods:{};modvRaw=s.modv&&typeof s.modv==='object'?s.modv:{};
  P.pot=p.pot==null?2:clamp(p.pot|0,0,5);P.sword=clamp(p.sword|0,0,5);P.armor=clamp(p.armor|0,0,5);
  P.hp=p.hp>0?Math.min(p.hp,maxHp()):maxHp();
+ P.runes={s1:0,s2:0,s3:0};if(p.runes&&typeof p.runes==='object')for(const k in P.runes)P.runes[k]=clamp(p.runes[k]|0,0,2);
 }
 
 /* ---------- textures & sprites ---------- */
@@ -552,20 +557,31 @@ function skill(k){
  if(P.cd[k]>time)return;
  if(k==='pot'){if(P.pot<=0){toast('Нет зелий — сварите в сумке');sfx('deny');return}if(P.hp>=maxHp()){toast('Здоровье полное');return}P.pot--;const h=Math.round(maxHp()*.45);P.hp=Math.min(maxHp(),P.hp+h);addText(P.x,P.y-60,'+'+h,'#8fe08a',17);burst(P.x,P.y,'green',22,120,true,3,30);sfx('potion');P.cd.pot=time+s.cd;saveSoon();return}
  if(P.st<s.st){noStamina();return}
- P.st-=s.st;P.stDelay=.6;P.cd[k]=time+s.cd*clamp(filt('cd',1,k),.3,2);hook('skill',k);
- if(k==='s1'){P.spinT=.46;P.spinTicks=0;P.atkT=0;sfx('spin')}
+  const ru=runeOf(k);P.st-=s.st;P.stDelay=.6;P.cd[k]=time+(s.cd+(k==='s3'&&ru===1?3:0))*clamp(filt('cd',1,k),.3,2);hook('skill',k);
+ if(k==='s1'){P.spin=ru;if(ru===2){P.spinT=.92;P.spinNext=.86;P.spinStep=.16}else{P.spinT=.46;P.spinNext=.4;P.spinStep=.24}P.atkT=0;sfx('spin')}
  else if(k==='s3')leap();
- else{const t=nearestEnemy(420);const a=t?Math.atan2(t.y-P.y,t.x-P.x):P.dir;P.dir=a;for(let i=-1;i<=1;i++){const b=a+i*.16;shots.push({x:P.x+Math.cos(b)*20,y:P.y+Math.sin(b)*20,z:26,vx:Math.cos(b)*650,vy:Math.sin(b)*650,r:10,dmg:pDmg()*1.15,life:.62,hostile:false,kind:'spark',hit:[],pierce:3,a:b})}sfx('spark')}}
+ else{const t=nearestEnemy(420);const a=t?Math.atan2(t.y-P.y,t.x-P.x):P.dir;P.dir=a;
+  if(ru===1){shots.push({x:P.x+Math.cos(a)*20,y:P.y+Math.sin(a)*20,z:26,vx:Math.cos(a)*820,vy:Math.sin(a)*820,r:12,dmg:pDmg()*1.7,life:.6,hostile:false,kind:'spark',hit:[],pierce:1,a,chain:3});sfx('spark');sfx('magic')}
+  else{const n=ru===2?2:1,sp=ru===2?.22:.16;for(let i=-n;i<=n;i++){const b=a+i*sp;shots.push({x:P.x+Math.cos(b)*20,y:P.y+Math.sin(b)*20,z:26,vx:Math.cos(b)*650,vy:Math.sin(b)*650,r:10,dmg:pDmg()*(ru===2?.95:1.15),life:.62,hostile:false,kind:ru===2?'frost':'spark',hit:[],pierce:ru===2?2:3,a:b,slow:ru===2})}sfx('spark')}}}
+const runeOf=k=>{const r=(P.runes||{})[k]|0,d=RUNES[k]&&RUNES[k][r];return d&&(!d.lvl||P.level>=d.lvl)?r:0};
+function setRune(k,i){const d=RUNES[k]&&RUNES[k][i];if(!d||(d.lvl&&P.level<d.lvl))return false;P.runes[k]=i;saveSoon();return true}
+// a burning enemy takes a tick every half second; slowed ones walk at 55%
+function ignite(e,dps){if(e.dead)return;e.burnT=time+3;e.burnD=Math.max(e.burnD&&e.burnT>time?e.burnD:0,dps*.5)}
+function quake(x,y,R,mul,c){let n=0;for(const e of enemies){if(e.dead)continue;const dx=e.x-x,dy=e.y-y;if(hyp(dx,dy)<R+e.r){hitEnemy(e,pDmg()*mul,200,Math.atan2(dy,dx),true,'s3');if(!e.boss&&!e.dead){e.st='stun';e.t=.8;e.atk=null;e.spk=null}n++}}
+ shockwave(x,y,R);fx.push({k:'ring',x,y,R,t:0,life:.45,c});shakeAdd(6);sfx('slam');if(n)sfx('hit');burst(x,y,c,14,200,true,3,6)}
 // «Небесный удар»: a jump onto the nearest enemy (or forward), invulnerable in the air; the landing hits
 // everything around, stuns ordinary enemies for 1.2 s and knocks them back
 function leap(){const t=nearestEnemy(300);let tx,ty;
  if(t){const a=Math.atan2(t.y-P.y,t.x-P.x),d=Math.max(0,hyp(t.x-P.x,t.y-P.y)-t.r-10);tx=P.x+Math.cos(a)*d;ty=P.y+Math.sin(a)*d;P.dir=a}else{tx=P.x+Math.cos(P.dir)*170;ty=P.y+Math.sin(P.dir)*170}
  const c=Math.cos(P.dir);if(Math.abs(c)>.12)P.face=c>0?1:-1;
  P.leapT=P.leapDur=.42;P.lx0=P.x;P.ly0=P.y;P.lx1=tx;P.ly1=ty;P.atkT=P.spinT=P.dashT=0;P.iframes=time+.55;P.vx=P.vy=0;sfx('dodge');sfx('draw')}
-function leapLand(){P.lz=0;const R=135;let n=0;
- for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<R+e.r){hitEnemy(e,pDmg()*2.2,330,Math.atan2(dy,dx),true,'s3');if(!e.boss&&!e.dead){e.st='stun';e.t=1.2;e.atk=null;e.spk=null}n++}}
- shockwave(P.x,P.y,R);fx.push({k:'ring',x:P.x,y:P.y,R,t:0,life:.4,c:'gold'});hitstop=.09;shakeAdd(9);sfx('slam');if(n)sfx('hit');burst(P.x,P.y,'gold',18,220,true,3,6)}
-function spinTick(){let n=0;for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<125+e.r){hitEnemy(e,pDmg()*.95,250,Math.atan2(dy,dx),true,'s1');n++}}if(n){hitstop=.05;shakeAdd(3);sfx('hit')}fx.push({k:'ring',x:P.x,y:P.y,R:125,t:0,life:.3,c:'white'})}
+function leapLand(){P.lz=0;const ru=runeOf('s3'),R=ru===1?175:135,col=ru===1?'fire':ru===2?'cool':'gold';let n=0;
+ for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y;if(hyp(dx,dy)<R+e.r){hitEnemy(e,pDmg()*(ru===1?2.6:2.2),330,Math.atan2(dy,dx),true,'s3');if(ru===1)ignite(e,pDmg()*.5);if(!e.boss&&!e.dead){e.st='stun';e.t=1.2;e.atk=null;e.spk=null}n++}}
+ if(ru===1){burst(P.x,P.y,'fire',36,260,true,3.4,8);for(let k=0;k<10;k++){const a=k/10*TAU;part(P.x+Math.cos(a)*R*.7,P.y+Math.sin(a)*R*.7,0,0,.9,5,'fire',true,4,40)}}
+ if(ru===2){P.after.push({t:time+.32,x:P.x,y:P.y,R:185,m:1,c:'cool'},{t:time+.64,x:P.x,y:P.y,R:240,m:.8,c:'white'})}
+ shockwave(P.x,P.y,R);fx.push({k:'ring',x:P.x,y:P.y,R,t:0,life:.4,c:col});hitstop=.09;shakeAdd(9);sfx('slam');if(n)sfx('hit');burst(P.x,P.y,'gold',18,220,true,3,6)}
+function spinTick(){const ru=P.spin|0,R=ru===2?112:125;let n=0;for(const e of enemies){if(e.dead)continue;const dx=e.x-P.x,dy=e.y-P.y,d=hyp(dx,dy);if(d<R+e.r){const a=Math.atan2(dy,dx);hitEnemy(e,pDmg()*(ru===2?.55:.95),ru===2?(d>60?-170:40):250,a,true,'s1');if(ru===1)ignite(e,pDmg()*.45);n++}}
+ if(n){hitstop=ru===2?.02:.05;shakeAdd(ru===2?1.5:3);sfx('hit')}fx.push({k:'ring',x:P.x,y:P.y,R,t:0,life:.3,c:ru===1?'fire':'white'});if(ru===1)burst(P.x,P.y,'fire',10,200,true,3,10)}
 function portalOpen(){const st=qcur();return st&&st.k==='portal'}
 function interactTarget(){let best=null,bd=1e9;const c=(o,r,type,label)=>{const d=hyp(P.x-o.x,P.y-o.y);if(d<r&&d<bd){bd=d;best={o,type,label}}};
  c(Z.npc,100,'npc','Говорить');if(portalOpen())c(Z.portal,120,'portal','Войти в портал');if(DG)dgInteract(c);else if(gate)c(gate,120,'gate','Спуститься в подземелье');for(const n of nodes)if(n.alive)c(n,78,'node',NODE[n.type].label);
@@ -611,6 +627,9 @@ const DGN={
  heart:{n:'Недра Сердца',lvl:15,pool:['voidwolf','starknight','starcaster','skel','skelarch'],guard:'voidlich',torch:'violet',amb:'#2e2640',
   pal:{base:'#07050b',floor:'#3e3650',floor2:'#363046',grout:'#1e1a28',wall:'#2e2840',wall2:'#241f33',top:'#5a5274',moss:'#b48cff',dec:'#e0d0ff'}}};
 let DG=null,DSNAP=null,gate=null;
+// the Rift (5.1): past the guardian the stairs keep going. Every floor rolls affixes, every fifth one has a guardian from any dungeon
+const RAF={swift:{n:'Стремительные',d:'враги быстрее'},stone:{n:'Каменная кожа',d:'у врагов больше здоровья'},fury:{n:'Ярость',d:'враги бьют сильнее'},horde:{n:'Орда',d:'врагов больше'},traps:{n:'Шипы',d:'вдвое больше ловушек'},greed:{n:'Щедрость',d:'больше золота и опыта'}};
+const riftCp=d=>d>=6?Math.floor((d-1)/5)*5+1:0;
 const dgs={};// per zone: {best: deepest floor reached, clears}
 const dI=(tx,ty)=>ty*DMW+tx;
 function dSolid(tx,ty){if(tx<0||ty<0||tx>=DMW||ty>=DMH)return true;const i=dI(tx,ty);return DG.walk[i]===0||(DG.sealed!==null&&DG.door[i]===DG.sealed+1)}
@@ -622,12 +641,14 @@ function dgCollide(o){const r=o.r||14,tx0=Math.floor((o.x-r)/DT),tx1=Math.floor(
  if(!dSolidAt(o.x,o.y)){o._lx=o.x;o._ly=o.y}else if(o._lx!==undefined){o.x=o._lx;o.y=o._ly}}
 
 function dgDef(){return DGN[zoneId]}
-function dgRec(){return dgs[zoneId]||(dgs[zoneId]={best:0,clears:0})}
+function dgRec(){return dgs[zoneId]||(dgs[zoneId]={best:0,clears:0,deep:0})}
 function genDungeon(floor){
- const def=dgDef(),R=rng(DG.seed+floor*7919),walk=new Uint8Array(DMW*DMH),door=new Uint8Array(DMW*DMH);
+ const def=dgDef(),R=rng(DG.seed+floor*7919),walk=new Uint8Array(DMW*DMH),door=new Uint8Array(DMW*DMH),rift=floor>DFL,fp=Math.min(floor,5);
+ const aff=[];if(rift){const ks=Object.keys(RAF);for(let n=floor>=10?2:1;aff.length<n;){const k=ks[R()*ks.length|0];if(!aff.includes(k))aff.push(k)}}
+ const gpool=Object.values(DGN).map(d=>d.guard),gtype=rift&&floor%5===0?gpool[R()*gpool.length|0]:def.guard;
  props=[];nodes=[];enemies=[];pickups=[];shots=[];texts=[];respawns=[];parts.length=0;fx.length=0;spikes.length=0;boss=null;cracks=[];
  gw=Math.ceil((WW+GO*2)/CELL);gh=Math.ceil((WH+GO*2)/CELL);grid=Array.from({length:gw*gh},()=>[]);
- const rooms=[];const want=5+floor;
+ const rooms=[];const want=Math.min(5+floor,10);
  for(let t=0;t<900&&rooms.length<want;t++){const w=5+(R()*5|0),h=4+(R()*4|0),x=2+(R()*(DMW-w-4)|0),y=2+(R()*(DMH-h-4)|0);
   if(rooms.some(r=>x<r.x+r.w+3&&x+w+3>r.x&&y<r.y+r.h+3&&y+h+3>r.y))continue;rooms.push({x,y,w,h})}
  rooms.sort((a,b)=>a.x-b.x);rooms.forEach((r,i)=>{r.id=i;r.cx=(r.x+r.w/2)*DT;r.cy=(r.y+r.h/2)*DT;for(let j=r.y;j<r.y+r.h;j++)for(let i2=r.x;i2<r.x+r.w;i2++)walk[dI(i2,j)]=1});
@@ -646,7 +667,7 @@ function genDungeon(floor){
  const roles=['arena','treasure',floor>=2?'shrine':'fight'];mid.forEach((r,i)=>r.role=roles[i]||'fight');
  // doors of the arena: corridor tiles touching the room from outside
  for(const r of rooms)if(r.role==='arena')for(let j=r.y-1;j<=r.y+r.h;j++)for(let i2=r.x-1;i2<=r.x+r.w;i2++){const inside=i2>=r.x&&i2<r.x+r.w&&j>=r.y&&j<r.y+r.h;if(!inside&&walk[dI(i2,j)]===1)door[dI(i2,j)]=r.id+1}
- Object.assign(DG,{floor,rooms,walk,door,sealed:null,wave:0,objs:[],traps:[],torches:[],urns:[],start:rooms[0],end:rooms[end],seen:new Uint8Array(DMW*DMH),seenN:0,flow:new Int16Array(DMW*DMH),ftile:-1,guard:null,done:false});
+ Object.assign(DG,{floor,rift,aff,gtype,rooms,walk,door,sealed:null,wave:0,objs:[],traps:[],torches:[],urns:[],start:rooms[0],end:rooms[end],seen:new Uint8Array(DMW*DMH),seenN:0,flow:new Int16Array(DMW*DMH),ftile:-1,guard:null,done:false});
  // walls: rock touching floor. Height: short with floor right north of it, mid with floor two tiles north
  const wt=new Int8Array(DMW*DMH).fill(-1);DG.wt=wt;DG.wo=new Array(DMW*DMH).fill(null);
  const fl=(x,y)=>x>=0&&y>=0&&x<DMW&&y<DMH&&walk[dI(x,y)]===1;
@@ -659,33 +680,33 @@ function genDungeon(floor){
  const inRoom=r=>({x:(r.x+.8+R()*(r.w-1.6))*DT,y:(r.y+.8+R()*(r.h-1.6))*DT});
  const addObj=o=>{DG.objs.push(o);if(o.cr)grid[cellOf(o.x,o.y)].push({x:o.x,y:o.y,cr:o.cr,dk:'hidden'});return o};
  const fm=1+.22*(floor-1)+Math.min(.6,.12*dgRec().clears);DG.fm=fm;
- const pack=(r,n,id)=>{for(let k=0;k<n;k++){const p=inRoom(r);spawnD(def.pool[R()*def.pool.length|0],p.x,p.y,id)}};
+ const pack=(r,n,id)=>{n+=aff.includes('horde')?1:0;for(let k=0;k<n;k++){const p=inRoom(r);spawnD(def.pool[R()*def.pool.length|0],p.x,p.y,id)}};
  for(const r of rooms){
   if(r.w>=7&&r.h>=6&&r.role!=='start')for(const[a,b]of[[.28,.3],[.72,.3],[.28,.75],[.72,.75]])addObj({dk:'dgo',t:'pillar',...P2(r,a,b),cr:20});
   const urnN=r.role==='start'?1:1+(R()*3|0);for(let k=0;k<urnN;k++){const c=R()<.5;const x=(c?r.x+.6:r.x+r.w-.6)*DT,y=(r.y+.6+R()*(r.h-1.2))*DT;DG.urns.push(addObj({dk:'dgo',t:'urn',x,y,hp:1,v:R()*3|0}))}
   if(r.role==='start')addObj({dk:'dgo',t:'up',...P2(r,.5,.35),use:'Подняться наверх',act:()=>dgLeave()});
-  else if(r.role==='end'){if(floor<DFL){addObj({dk:'dgo',t:'down',...P2(r,.5,.5),use:`Спуститься на этаж ${floor+1}`,act:()=>dgDescend()});pack(r,2+floor,'dg'+r.id)}else DG.guardAt=P2(r,.5,.45)}
-  else if(r.role==='fight')pack(r,2+floor+(R()<.5),'dg'+r.id);
-  else if(r.role==='treasure'){addObj({dk:'dgo',t:'chest',...P2(r,.5,.45),tier:0,use:'Открыть сундук'});pack(r,1+floor,'dg'+r.id);
-   for(let k=0;k<4+floor;k++){const p=inRoom(r);if(hyp(p.x-r.cx,p.y-r.cy)>70)DG.traps.push({x:p.x,y:p.y,ph:R()*3,up:false})}}
+  else if(r.role==='end'){if(floor<DFL||(rift&&floor%5)){addObj({dk:'dgo',t:'down',...P2(r,.5,.5),use:rift?`Глубже: этаж ${floor+1}`:`Спуститься на этаж ${floor+1}`,act:()=>dgDescend()});pack(r,2+fp,'dg'+r.id)}else DG.guardAt=P2(r,.5,.45)}
+  else if(r.role==='fight')pack(r,2+fp+(R()<.5),'dg'+r.id);
+  else if(r.role==='treasure'){addObj({dk:'dgo',t:'chest',...P2(r,.5,.45),tier:0,use:'Открыть сундук'});pack(r,1+fp,'dg'+r.id);
+   for(let k=0;k<(4+fp)*(aff.includes('traps')?2:1);k++){const p=inRoom(r);if(hyp(p.x-r.cx,p.y-r.cy)>70)DG.traps.push({x:p.x,y:p.y,ph:R()*3,up:false})}}
   else if(r.role==='shrine')addObj({dk:'dgo',t:'shrine',...P2(r,.5,.45),cr:26,use:'Испить из источника'})}
  // a few spike plates in corridors too
- for(let k=0,t=0;k<3+floor*2&&t<400;t++){const x=1+(R()*(DMW-2)|0),y=1+(R()*(DMH-2)|0);if(!walk[dI(x,y)]||rooms.some(r=>x>=r.x-1&&x<=r.x+r.w&&y>=r.y-1&&y<=r.y+r.h))continue;DG.traps.push({x:(x+.5+R()*.5)*DT,y:(y+.5+R()*.5)*DT,ph:R()*3,up:false});k++}
+ for(let k=0,t=0;k<(3+fp*2)*(aff.includes('traps')?2:1)&&t<400;t++){const x=1+(R()*(DMW-2)|0),y=1+(R()*(DMH-2)|0);if(!walk[dI(x,y)]||rooms.some(r=>x>=r.x-1&&x<=r.x+r.w&&y>=r.y-1&&y<=r.y+r.h))continue;DG.traps.push({x:(x+.5+R()*.5)*DT,y:(y+.5+R()*.5)*DT,ph:R()*3,up:false});k++}
  P.x=rooms[0].cx;P.y=rooms[0].cy+DT*.6;P._lx=P.x;P._ly=P.y;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;dgReveal(true)}
-function spawnD(type,x,y,pk){const e=spawnEnemy(type,x,y,pk);e.hp=e.max*=DG.fm;e.dmg*=1+(DG.fm-1)*.6;e.rew*=DG.fm*1.25;e.dg=1;return e}
+function spawnD(type,x,y,pk){const e=spawnEnemy(type,x,y,pk),a=DG.aff||[];e.hp=e.max*=DG.fm*(a.includes('stone')?1.35:1);e.dmg*=(1+(DG.fm-1)*.6)*(a.includes('fury')?1.25:1);e.rew*=DG.fm*1.25*(a.includes('greed')?1.5:1);if(a.includes('swift'))e.sm=1.22;e.dg=1;return e}
 
-function enterDungeon(){if(DG||transitioning||!dgDef())return;transitioning=true;sfx('portal');ui.fade.classList.add('on');
+function enterDungeon(f=1){if(DG||transitioning||!dgDef())return;transitioning=true;sfx('portal');ui.fade.classList.add('on');
  setTimeout(()=>{const def=dgDef();
   DSNAP={Z,props,grid,gw,gh,nodes,enemies,pickups,respawns,cracks,camp,boss,roadSegs,mmBg};
   DG={seed:(rnd()*1e9)|0,floor:1};
   Z=Object.assign({},DSNAP.Z,{name:def.n,dg:1,pal:Object.assign({},DSNAP.Z.pal,{base:def.pal.base,ground:def.pal.floor}),ponds:[],roads:[],ambient:def.amb,atmo:'cave',
    camp:{x:-9e3,y:-9e3},npc:Object.assign({},DSNAP.Z.npc,{x:-9e3,y:-9e3}),portal:{x:-9e3,y:-9e3},bossAt:{x:-9e3,y:-9e3}});
   camp={tent:{dk:'tent',x:-9e3,y:-9e3},fire:{dk:'fire',x:-9e3,y:-9e3}};roadSegs=[];A.amb0={};
-  chunks.clear();genDungeon(1);dgFloorIn();ui.fade.classList.remove('on');transitioning=false},520)}
-function dgFloorIn(){const r=dgRec();r.best=Math.max(r.best,DG.floor);initAtmo();hook('zone',zoneId);hook('delve','floor',DG.floor);updateObj(true);dgTitle();save()}
-function dgTitle(){const t=$('title');$('titleBig').textContent=dgDef().n;$('titleSmall').textContent=`Этаж ${DG.floor} из ${DFL}`+(dgRec().clears?` · сложность +${Math.round((DG.fm-1)*100)}%`:'');t.classList.add('hidden');void t.offsetWidth;t.classList.remove('hidden');clearTimeout(showTitle._t);showTitle._t=setTimeout(()=>t.classList.add('hidden'),3100)}
+  chunks.clear();genDungeon(f);dgFloorIn();ui.fade.classList.remove('on');transitioning=false},520)}
+function dgFloorIn(){const r=dgRec();r.best=Math.max(r.best,Math.min(DG.floor,DFL));if(DG.rift){if(DG.floor>(r.deep||0)){r.deep=DG.floor;if(DG.floor>DFL+1){const f=DG.floor;setTimeout(()=>toast(`Новый рекорд Разлома · этаж ${f}`),1600)}}}initAtmo();hook('zone',zoneId);hook('delve','floor',DG.floor);updateObj(true);dgTitle();save()}
+function dgTitle(){const t=$('title');$('titleBig').textContent=DG.rift?'Разлом':dgDef().n;$('titleSmall').textContent=DG.rift?`Этаж ${DG.floor} · ${DG.aff.map(k=>RAF[k].n).join(', ')}`:`Этаж ${DG.floor} из ${DFL}`+(dgRec().clears?` · сложность +${Math.round((DG.fm-1)*100)}%`:'');t.classList.add('hidden');void t.offsetWidth;t.classList.remove('hidden');clearTimeout(showTitle._t);showTitle._t=setTimeout(()=>t.classList.add('hidden'),3100)}
 function dgDescend(){if(transitioning)return;transitioning=true;sfx('portal');ui.fade.classList.add('on');
- setTimeout(()=>{chunks.clear();genDungeon(DG.floor+1);dgFloorIn();ui.fade.classList.remove('on');transitioning=false},520)}
+ setTimeout(()=>{const nf=DG.floor+1;if(nf>DFL)gainXP(Math.round((25+Z.i*15)*(1+cycle*.5)*(1+.12*(nf-DFL))));chunks.clear();genDungeon(nf);dgFloorIn();ui.fade.classList.remove('on');transitioning=false},520)}
 // back to the overworld exactly as it was left; dead=true skips the fade (death has its own)
 function exitDungeon(){if(!DG)return;const s=DSNAP;Z=s.Z;props=s.props;grid=s.grid;gw=s.gw;gh=s.gh;nodes=s.nodes;enemies=s.enemies;pickups=s.pickups;respawns=s.respawns;cracks=s.cracks;camp=s.camp;boss=s.boss;roadSegs=s.roadSegs;mmBg=s.mmBg;
  DG=null;DSNAP=null;shots=[];texts=[];parts.length=0;fx.length=0;spikes.length=0;A.amb0={};chunks.clear();
@@ -693,8 +714,8 @@ function exitDungeon(){if(!DG)return;const s=DSNAP;Z=s.Z;props=s.props;grid=s.gr
  if(gate){P.x=gate.x;P.y=gate.y+70}P._lx=undefined;P.vx=P.vy=0;cam.x=P.x;cam.y=P.y;initAtmo();updateObj();hook('delve','exit',zoneId)}
 function dgLeave(){if(transitioning)return;transitioning=true;sfx('portal');ui.fade.classList.add('on');setTimeout(()=>{exitDungeon();save();ui.fade.classList.remove('on');showTitle();transitioning=false},520)}
 function dgPrompt(){const def=dgDef(),r=dgRec(),g=ET[def.guard];
- showDialog(def.n,`${DFL} этажа комнат и коридоров, в конце — ${g.n}. Рекомендуемый уровень: ${def.lvl+cycle*6}. Двери некоторых комнат захлопываются, пока все враги не повержены. Выход — по лестнице на первом этаже.`+(r.clears?` Пройдено: ${r.clears}. С каждым разом врагов сильнее, а добыча богаче.`:r.best?` Глубже всего: этаж ${r.best}.`:''),
-  [{label:'Спуститься',act:()=>enterDungeon()}],'Не сейчас')}
+ showDialog(def.n,`${DFL} этажа комнат и коридоров, в конце — ${g.n}. Рекомендуемый уровень: ${def.lvl+cycle*6}. Двери некоторых комнат захлопываются, пока все враги не повержены. Выход — по лестнице на первом этаже.`+(r.clears?` Пройдено: ${r.clears}. С каждым разом врагов сильнее, а добыча богаче.`:r.best?` Глубже всего: этаж ${r.best}.`:'')+(r.deep?` Рекорд Разлома: этаж ${r.deep}.`:r.clears?' За стражем открывается Разлом — бесконечные этажи вниз.':''),
+  [{label:'Спуститься',act:()=>enterDungeon()}].concat(riftCp(r.deep|0)?[{label:`Разлом · этаж ${riftCp(r.deep|0)}`,act:()=>enterDungeon(riftCp(r.deep|0))}]:[]),'Не сейчас')}
 
 /* rooms come alive: reveal for the minimap, arena doors, waves, traps, urns, the guardian */
 function dgReveal(all){const px=Math.floor(P.x/DT),py=Math.floor(P.y/DT),s=DG.seen;let n=0;const mark=(x,y)=>{if(x<0||y<0||x>=DMW||y>=DMH)return;const i=dI(x,y);if(!s[i]&&(DG.walk[i]||DG.wt[i]>=0)){s[i]=1;n++}};
@@ -716,7 +737,7 @@ function dgUpdate(dt){
  if(r&&r.role==='arena'&&!r.done&&DG.sealed===null&&!P.dead){const tx=P.x/DT,ty=P.y/DT;if(tx>r.x+.7&&tx<r.x+r.w-.7&&ty>r.y+.7&&ty<r.y+r.h-.7){DG.sealed=r.id;DG.wave=0;dgWave(r);toast('Двери захлопнулись!');sfx('boss');shakeAdd(6)}}
  if(DG.sealed!==null){const ar=DG.rooms[DG.sealed];if(!enemies.some(e=>!e.dead&&e.dgRoom===ar.id)){if(DG.wave<2)dgWave(ar);else{DG.sealed=null;ar.done=true;DG.objs.push({dk:'dgo',t:'chest',x:ar.cx,y:ar.cy,tier:1,use:'Открыть сундук'});burst(ar.cx,ar.cy,'gold',30,200,true,3,10);toast('Двери открылись · в комнате сундук');sfx('quest');DG.ftile=-1}}}
  // the guardian waits in the last room of the last floor
- if(DG.floor===DFL&&!DG.guard&&!DG.done&&r===DG.end){const p=DG.guardAt,def=dgDef();const g=spawnD(def.guard,p.x,p.y,'dgboss');g.dgGuard=1;g.hp=g.max*=1+Z.i*.4;g.dmg*=1+Z.i*.35;g.rew*=1+Z.i*.5;DG.guard=g;boss=g;aggro(g);toast(`${g.d.n} пробудился`)}
+ if((DG.floor===DFL||DG.rift&&DG.floor%5===0)&&!DG.guard&&!DG.done&&r===DG.end){const p=DG.guardAt;const g=spawnD(DG.gtype,p.x,p.y,'dgboss');g.dgGuard=1;g.hp=g.max*=1+Z.i*.4;g.dmg*=1+Z.i*.35;g.rew*=1+Z.i*.5;DG.guard=g;boss=g;aggro(g);toast(`${g.d.n} пробудился`)}
  // spike plates: rest, glow as a warning, then strike everything standing on them
  for(const t of DG.traps){const p=(time+t.ph)%3,up=p>=2.7||p<.3;t.warn=p>=2.1&&p<2.7;if(up&&!t.up){if(hyp(P.x-t.x,P.y-t.y)<28+P.r*.5&&!P.dead)hurtPlayer(Math.round(10+Z.i*7+DG.floor*4),t,true);for(const e of enemies)if(!e.dead&&!e.boss&&hyp(e.x-t.x,e.y-t.y)<28+e.r*.5)hitEnemy(e,30+P.level*3,0,0,false,'trap');if(hyp(P.x-t.x,P.y-t.y)<520)sfx('metal')}t.up=up}
  for(const o of DG.objs)if(o.t==='urn'&&o.hp>0&&hyp(o.x-P.x,o.y-P.y)<44&&P.dashT>0)dgBreak(o);
@@ -731,10 +752,13 @@ function dgOpen(o){if(o.open)return;o.open=true;const k=o.tier===2?4:o.tier===1?
  for(let i=0;i<1+o.tier;i++)drop(Z.nodes[rnd()*Z.nodes.length|0][0],1,o.x,o.y+10);
  burst(o.x,o.y,'gold',24+o.tier*10,180,true,3,16);sfx('coin');sfx('quest');hook('chest',o);saveSoon()}
 function dgUse(o){if(o.t==='chest')dgOpen(o);else if(o.t==='shrine'){if(o.used)return;o.used=true;P.hp=maxHp();P.st=100;burst(o.x,o.y,'cool',30,160,true,3,30);sfx('potion');toast('Источник исцелил вас')}else if(o.act)o.act()}
-function dgGuardDown(e){DG.done=true;const r=DG.end,rec=dgRec();rec.clears++;rec.best=DFL;
+function dgGuardDown(e){DG.done=true;const r=DG.end,rec=dgRec(),rift=DG.rift;if(!rift){rec.clears++;rec.best=DFL}
  DG.objs.push({dk:'dgo',t:'chest',x:r.cx-60,y:r.cy+20,tier:2,use:'Открыть сундук'});DG.objs.push({dk:'dgo',t:'exit',x:r.cx+60,y:r.cy,use:'Выйти наружу',act:()=>dgLeave()});
- gainXP(Math.round((60+Z.i*40)*(1+cycle*.5)));setTimeout(()=>toast(`${dgDef().n} пройдено · ${rec.clears}-й раз`),900);hook('delve','clear',zoneId);updateObj(true);save()}
-function dgText(){if(DG.done)return'Подземелье пройдено · выход открыт';if(DG.sealed!==null){const n=enemies.filter(e=>!e.dead&&e.dgRoom===DG.sealed).length;return`Комната заперта · волна ${DG.wave}/2 · врагов: ${n}`}
+ DG.objs.push({dk:'dgo',t:'down',x:r.cx,y:r.cy-80,use:rift?`Глубже: этаж ${DG.floor+1}`:'Войти в Разлом',act:()=>dgDescend()});
+ gainXP(Math.round((60+Z.i*40)*(1+cycle*.5)*(rift?1+.1*DG.floor:1)));
+ const gf=DG.floor;setTimeout(()=>toast(rift?`Страж ${gf}-го этажа повержен · дальше открыт спуск`:`${dgDef().n} пройдено · ${rec.clears}-й раз · за сундуком — вход в Разлом`),900);hook('delve',rift?'rguard':'clear',zoneId);updateObj(true);save()}
+function dgText(){if(DG.done)return DG.rift?`Разлом ${DG.floor} · страж повержен`:'Подземелье пройдено · выход открыт';if(DG.sealed!==null){const n=enemies.filter(e=>!e.dead&&e.dgRoom===DG.sealed).length;return`Комната заперта · волна ${DG.wave}/2 · врагов: ${n}`}
+ if(DG.rift)return DG.guard?`Разлом ${DG.floor} · победите: ${DG.guard.d.n}`:`Разлом · этаж ${DG.floor} · `+(DG.floor%5?'найдите спуск':'найдите стража');
  return DG.floor<DFL?`Этаж ${DG.floor}/${DFL} · найдите спуск`:DG.guard?`Победите: ${DG.guard.d.n}`:`Этаж ${DG.floor}/${DFL} · найдите логово стража`}
 function dgTarget(){const e=DG.end,i=dI(Math.floor(e.cx/DT),Math.floor(e.cy/DT));if(!DG.seen[i])return null;if(DG.guard&&!DG.guard.dead)return DG.guard;const o=DG.objs.find(o=>o.t==='down'||o.t==='exit');return o||null}
 function dgInteract(c){for(const o of DG.objs){if(!o.use||(o.t==='chest'&&o.open)||(o.t==='shrine'&&o.used))continue;c(o,o.t==='chest'||o.t==='shrine'?70:90,'dg',o.use)}}
@@ -855,7 +879,8 @@ function updPlayer(dt){
  if(P.atkT>0){P.atkT-=dt;if(!P.atkHit&&P.atkT<=P.atkDur*.55){P.atkHit=true;swingHit()}if(P.atkT<=0){P.atkT=0;if(P.buffer>0){P.buffer=0;attack()}}}
  P.buffer=Math.max(0,P.buffer-dt);
  if(held.attack&&P.atkT<=0&&P.spinT<=0&&P.dashT<=0)attack();
- if(P.spinT>0){P.spinT-=dt;if(P.spinTicks===0&&P.spinT<.4){P.spinTicks=1;spinTick()}else if(P.spinTicks===1&&P.spinT<.16){P.spinTicks=2;spinTick()}}
+ if(P.spinT>0){P.spinT-=dt;if(P.spinT<=P.spinNext){P.spinNext-=P.spinStep;spinTick()}}
+ for(let i=P.after.length-1;i>=0;i--){const q=P.after[i];if(time>=q.t){P.after.splice(i,1);if(!P.dead)quake(q.x,q.y,q.R,q.m,q.c)}}
  P.stDelay-=dt;if(P.stDelay<=0)P.st=Math.min(100,P.st+32*filt('stRegen',1)*dt);
  const mh=maxHp(),nearCamp=hyp(P.x-Z.camp.x,P.y-Z.camp.y)<230;
  if(time-P.lastHurt>5||nearCamp)P.hp=Math.min(mh,P.hp+mh*(nearCamp?.08:filt('regen',.012))*dt);
@@ -866,6 +891,8 @@ function updEnemies(dt){
   const dx=P.x-e.x,dy=P.y-e.y,d=hyp(dx,dy),D=e.d;
   if(d>1400&&(e.st==='idle'))continue;
   e.flash=Math.max(0,e.flash-dt);e.cd-=dt;e.showHp-=dt;
+  if(e.burnT>time){if(rnd()<dt*14)part(e.x+(rnd()-.5)*e.r,e.y,0,0,.45,3,'fire',true,8+rnd()*30,40);if((e.bt=(e.bt||.5)-dt)<=0){e.bt=.5;hitEnemy(e,e.burnD,0,0,false,'burn');if(e.dead)continue}}
+  if(e.slowT>time&&rnd()<dt*6)part(e.x+(rnd()-.5)*e.r,e.y,0,0,.5,2.6,'cool',true,10+rnd()*30,20);
   if(e.kx||e.ky){e.x+=e.kx*dt;e.y+=e.ky*dt;const f=Math.exp(-dt*9);e.kx*=f;e.ky*=f;if(Math.abs(e.kx)+Math.abs(e.ky)<4)e.kx=e.ky=0}
   let mx=0,my=0,spd=0;
   switch(e.st){
@@ -883,7 +910,7 @@ function updEnemies(dt){
   }
   if(e.boss&&!e.enraged&&e.hp<e.max*.5){e.enraged=true;addText(e.x,e.y-D.h*(D.s||1)-20,'Ярость!','#ff7a70',18);shakeAdd(6);const sm=e.type==='alpha'?'wolf':e.type==='frostlord'?'icewolf':D.summon;if(sm)for(let k=0;k<2;k++){const w=spawnEnemy(sm,e.x+(k?60:-60),e.y+40,'boss');w.summoned=true;w.st='chase';w.cd=1;if(DG){w.dg=1;w.los=true}}}
   if(DG&&spd&&e.st==='chase'){const v=dgSteer(e,mx,my);mx=v[0];my=v[1]}
-  if(spd){e.x+=mx*spd*dt;e.y+=my*spd*dt;e.phase+=spd*dt*.06;e.moving=true;if(Math.abs(mx)>.15&&e.st!=='chase')e.face=mx>0?1:-1}else if(e.st!=='lunge')e.moving=false;
+  if(spd){spd*=(e.sm||1)*(e.slowT>time?.55:1);e.x+=mx*spd*dt;e.y+=my*spd*dt;e.phase+=spd*dt*.06;e.moving=true;if(Math.abs(mx)>.15&&e.st!=='chase')e.face=mx>0?1:-1}else if(e.st!=='lunge')e.moving=false;
   if(e.st==='chase'||e.st==='wind'){const c=Math.cos(e.aim);if(Math.abs(c)>.15)e.face=c>0?1:-1}
   collide(e)}
  for(let i=0;i<enemies.length;i++){const a=enemies[i];if(a.dead)continue;for(let j=i+1;j<enemies.length;j++){const b=enemies[j];if(b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=hyp(dx,dy);if(d<m&&d>.01){const p=(m-d)*.5,nx=dx/d,ny=dy/d;a.x-=nx*p;a.y-=ny*p;b.x+=nx*p;b.y+=ny*p}}}
@@ -895,10 +922,12 @@ function updShots(dt){
   if(s.kind==='spark'&&rnd()<.8)part(s.x,s.y,0,0,.25,3,'cool',true,s.z);
   if(s.kind==='soul'&&rnd()<.6)part(s.x,s.y,(rnd()-.5)*20,(rnd()-.5)*20,.4,3,'violet',true,s.z);
   if(s.hostile){if(!P.dead&&hyp(s.x-P.x,s.y-P.y)<s.r+P.r){if(time<P.iframes){if(time-P.lastDodge<.34&&P.perfectReady){P.perfectReady=false;perfect()}}else{hurtPlayer(s.dmg,s,false);if(s.kind==='frost')chill();kill=true}}}
-  else for(const e of enemies){if(e.dead||s.hit.includes(e))continue;if(hyp(s.x-e.x,s.y-e.y)<s.r+e.r){s.hit.push(e);hitEnemy(e,s.dmg,90,s.a,false,s.src||'s2');if(--s.pierce<=0){kill=true;break}}}
+  else for(const e of enemies){if(e.dead||s.hit.includes(e))continue;if(hyp(s.x-e.x,s.y-e.y)<s.r+e.r){s.hit.push(e);hitEnemy(e,s.dmg,90,s.a,false,s.src||'s2');if(s.slow&&!e.dead)e.slowT=time+2.5;if(s.chain)chainBolt(e,s);if(--s.pierce<=0){kill=true;break}}}
   if(!kill){const cx=Math.floor((s.x+GO)/CELL),cy=Math.floor((s.y+GO)/CELL),cell=grid[clamp(cy,0,gh-1)*gw+clamp(cx,0,gw-1)];for(const p of cell)if(p.cr>16&&hyp(s.x-p.x,s.y-p.y)<p.cr){kill=true;break}}
   if(!kill&&DG&&dSolidAt(s.x,s.y))kill=true;
   if(kill){if(s.kind!=='arrow')burst(s.x,s.y,s.kind==='fire'?'fire':s.kind==='soul'?'violet':'cool',6,90,true,2.5,s.z);shots.splice(i,1)}}}
+function chainBolt(from,s){let cur=from;for(let j=0;j<s.chain;j++){let nb=null,bd=230;for(const e of enemies){if(e.dead||s.hit.includes(e))continue;const d=hyp(e.x-cur.x,e.y-cur.y);if(d<bd){bd=d;nb=e}}if(!nb)break;
+  s.hit.push(nb);fx.push({k:'bolt',x:cur.x,y:cur.y-cur.d.h*.5,x2:nb.x,y2:nb.y-nb.d.h*.5,t:0,life:.25,c:'cool',R:0,sd:rnd()*99});hitEnemy(nb,s.dmg*.75,60,Math.atan2(nb.y-cur.y,nb.x-cur.x),false,'s2');burst(nb.x,nb.y,'cool',6,120,true,2.4,30);cur=nb}if(cur!==from)sfx('spark')}
 function updMisc(dt){
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.life-=dt;if(p.life<=0){parts[i]=parts[parts.length-1];parts.pop();continue}p.x+=p.vx*dt;p.y+=p.vy*dt;const f=Math.exp(-dt*3);p.vx*=f;p.vy*=f;if(p.grav){p.vz-=p.grav*dt;p.z=Math.max(0,p.z+p.vz*dt)}else p.z+=p.vz*dt}
  for(let i=texts.length-1;i>=0;i--){const t=texts[i];t.life-=dt;t.y-=34*dt;if(t.life<=0)texts.splice(i,1)}
@@ -1111,7 +1140,7 @@ function emissive(vis){
  if(P.spinT>0){ctx.save();ctx.translate(P.x,P.y*ISO-14);ctx.scale(1,ISO);ctx.globalAlpha=1;const a=time*26;ctx.strokeStyle='rgba(200,235,255,.5)';ctx.lineWidth=10;ctx.beginPath();ctx.arc(0,0,96,a,a+2.4);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,112,a+.3,a+2.2);ctx.stroke();ctx.restore()}
  if(time<P.empower&&!P.dead)glow(P.x+10*P.face,P.y*ISO-32,26+Math.sin(time*12)*4,'cool',.5);
  if(P.lvlFx>0){ctx.globalAlpha=P.lvlFx*.6;const g=glowSpr('gold');ctx.drawImage(g,P.x-40,P.y*ISO-150,80,170)}
- for(const r of fx){const t=r.t/r.life;ctx.save();ctx.translate(r.x,r.y*ISO);ctx.scale(1,ISO);ctx.globalAlpha=1-t;ctx.strokeStyle=rgba(GLOW[r.c],.8);ctx.lineWidth=6*(1-t)+1;ctx.beginPath();ctx.arc(0,0,r.R*(.3+.7*easeOut(t)),0,TAU);ctx.stroke();ctx.restore()}
+ for(const r of fx){const t=r.t/r.life;if(r.k==='bolt'){ctx.save();ctx.globalAlpha=1-t;ctx.strokeStyle='#dff6ff';ctx.lineWidth=2.6;ctx.shadowColor='#6ac8ff';ctx.shadowBlur=10;ctx.beginPath();const y1=r.y*ISO,y2=r.y2*ISO;ctx.moveTo(r.x,y1);for(let k=1;k<6;k++){const f=k/6;ctx.lineTo(r.x+(r.x2-r.x)*f+(h2(k,r.sd|0,7)-.5)*22,y1+(y2-y1)*f+(h2(r.sd|0,k,3)-.5)*22)}ctx.lineTo(r.x2,y2);ctx.stroke();ctx.restore();continue}ctx.save();ctx.translate(r.x,r.y*ISO);ctx.scale(1,ISO);ctx.globalAlpha=1-t;ctx.strokeStyle=rgba(GLOW[r.c],.8);ctx.lineWidth=6*(1-t)+1;ctx.beginPath();ctx.arc(0,0,r.R*(.3+.7*easeOut(t)),0,TAU);ctx.stroke();ctx.restore()}
  for(const q of spikes){const t=q.t/q.life,h=(t<.15?t/.15:t>.7?(1-t)/.3:1);ctx.save();ctx.translate(q.x,q.y*ISO);ctx.globalAlpha=1;
   ctx.fillStyle='rgba(20,40,60,.25)';ctx.beginPath();ctx.ellipse(0,0,SPK_R,SPK_R*ISO,0,0,TAU);ctx.fill();
   for(let k=0;k<7;k++){const a=h2(k,q.x|0,3)*TAU,d=k?18+h2(k,q.y|0,4)*30:0,x=Math.cos(a)*d,y=Math.sin(a)*d*ISO,hh=(k?26+h2(k,5,q.x|0)*22:52)*h,w=k?6:9;
@@ -1397,7 +1426,7 @@ const G={
  get P(){return P},get time(){return time},get zoneId(){return zoneId},get Z(){return Z},get cycle(){return cycle},get camp(){return camp},get enemies(){return enemies},get nodes(){return nodes},get props(){return props},get cam(){return cam},get paused(){return paused},get W(){return W},get H(){return H},get Zm(){return Zm},get useTarget(){return useTarget},get booted(){return booted},get questStep(){return qcur()},get qs(){return qs},
  ZONES,ET,NODE,SK,LOOK,ITEM,GLOW,ISO,TAU,WW,WH,
  clamp,lerp,hyp,rnd,rng,h2,rgba,shade,easeOut,angDiff,
- maxHp,pDmg,armorRed,
+ maxHp,RUNES,setRune,runeOf,pDmg,armorRed,
  register(m){if(!m||MODS.includes(m))return;MODS.push(m);Object.assign(m,{_ms:0,_acc:0,_over:0,_under:0,avg:0});
   initing=m;try{m.init&&m.init(G)}catch(e){modFail(m,'init',e)}initing=null;
   if(m.id&&m.load){let d=modRaw[m.id];const from=modvRaw[m.id]|0||1,to=m.version|0||1;
@@ -1422,7 +1451,7 @@ const G={
  itemName(k){return k==='gold'?'Золото':k==='pot'?'Зелье жизни':(ITEM[k]||NODE[k]||{name:k}).name},
  heal(n){P.hp=Math.min(maxHp(),P.hp+n)},
  drop,spawnEnemy,hitEnemy,hurtPlayer,chill,shockwave,ring(x,y,R,c='warm',life=.4){fx.push({k:'ring',x,y,R,t:0,life,c})},get shots(){return shots},
- get dungeon(){return DG?{zone:zoneId,floor:DG.floor,floors:DFL,name:DGN[zoneId].n,done:DG.done}:null},get dgs(){return dgs},solidAt:(x,y)=>!!DG&&dSolidAt(x,y),portrait,
+ get dungeon(){return DG?{zone:zoneId,floor:DG.floor,floors:DFL,name:DGN[zoneId].n,done:DG.done,rift:!!DG.rift,aff:(DG.aff||[]).slice()}:null},get dgs(){return dgs},solidAt:(x,y)=>!!DG&&dSolidAt(x,y),portrait,
  addCollider(x,y,r){const o={x,y,cr:r,dk:'hidden'};grid[cellOf(x,y)].push(o);return o},
  freeSpot(x,y,pad=0){if(x<60||y<60||x>WW-60||y>WH-60||inPond(x,y,20+pad)||nearProp(x,y,40+pad))return false;return true},
  inPond,roadDist,
@@ -1431,6 +1460,6 @@ globalThis.AE=G;
 globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss},
  get gate(){return gate},get dg(){return DG},enterDungeon,exitDungeon,dgDescend,dgLeave,dgUse,collide};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4017').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4018').catch(()=>{})}catch{}
 boot();
 })();

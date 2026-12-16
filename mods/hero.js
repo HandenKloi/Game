@@ -239,7 +239,7 @@ function itemRow(it,where){const r=RAR[it.r],cur=S.eq[it.sl],dp=where==='bag'?po
   :`<button data-a="equip" data-k="${it.id}">Надеть</button><button data-a="salvage" data-k="${it.id}" class="hr-sec">Разобрать<small>+${essValue(it)} эсс</small></button><button data-a="sell" data-k="${it.id}" class="hr-sec">Продать<small>${sellValue(it)} з</small></button>`;
  return`<div class="hr-it" style="--rc:${r.c}">${icon(it.sl,it.r)}<div class="hr-tx"><b style="color:${r.c}">${esc(it.name)}${it.up?` +${it.up}`:''}</b><small>${r.n} · ${SLOTS[it.sl].toLowerCase()} · ур. ${it.lv} ${delta}</small><small class="hr-st">${statLines(it).join(' · ')}</small>${it.leg?`<small class="hr-leg">★ ${esc(LEG[it.leg].d)}</small>`:''}</div><div class="hr-bt">${btns}</div></div>`}
 function heroHTML(){S.seen=1;const pts=free();
- let h=`<div class="hr-seg">${[['gear','Снаряжение'],['tal',`Таланты${pts>0?` <i class="hr-pip">${pts}</i>`:''}`],['stats','Характеристики']].map(([k,l])=>`<button data-a="cat" data-k="${k}" class="${cat===k?'on':''}">${l}</button>`).join('')}</div>`;
+ let h=`<div class="hr-seg">${[['gear','Снаряжение'],['tal',`Таланты${pts>0?` <i class="hr-pip">${pts}</i>`:''}`],['sk','Навыки'],['stats','Статы']].map(([k,l])=>`<button data-a="cat" data-k="${k}" class="${cat===k?'on':''}">${l}</button>`).join('')}</div>`;
  if(cat==='gear'){const P=G.P;
   h+=`<div class="hr-doll"><canvas id="hr-doll" width="150" height="180"></canvas><div><b>Ари · ур. ${P.level}</b><small>Урон ${G.pDmg()} · здоровье ${G.maxHp()}</small><small>Броня ${Math.round(G.armorRed()*100)}% · сила снаряжения ${Object.values(S.eq).reduce((a,it)=>a+(it?power(it):0),0)|0}</small></div></div>`;
   if(G.portrait)requestAnimationFrame(()=>{const c=document.getElementById('hr-doll');if(c)G.portrait(c)});
@@ -254,6 +254,10 @@ function heroHTML(){S.seen=1;const pts=free();
   for(let ti=0;ti<TIER.length;ti++){const ts=TAL.filter(t=>t.b===brTab&&t.t===ti);if(!ts.length)continue;const lock=inBranch(brTab)<TIER[ti];
    h+=`<div class="hr-tier${lock?' lock':''}">${lock?`Откроется после ${TIER[ti]} очков в ветке`:`Ступень ${ti+1}`}</div>`;
    for(const t of ts){const r=tr(t.id);h+=`<div class="hr-tal${r?' on':''}${lock?' lock':''}" style="--bc:${BRC[t.b]}"><div><b>${t.n} <span>${r}/${t.max}</span></b><small>${r?t.d(r):t.d(1)}${r&&r<t.max?` → ${t.d(r+1)}`:''}</small></div><button data-a="learn" data-k="${t.id}" ${canLearn(t)?'':'disabled'}>+</button></div>`}}}
+ else if(cat==='sk'){const p=P(),R=G.RUNES||{},SKN={s1:'Вихрь',s2:'Искра',s3:'Небесный удар'},SKL={s1:2,s2:4,s3:7};
+  h+=`<div class="hr-note">Руна меняет, как работает навык. Новые руны открываются с уровнем, менять можно в любой момент.</div>`;
+  for(const k of['s1','s2','s3']){const cur=G.runeOf?G.runeOf(k):0,lockS=p.level<SKL[k];h+=`<div class="hr-h">${SKN[k]}${lockS?` · откроется на ${SKL[k]} ур.`:''}</div>`;
+   (R[k]||[]).forEach((r,i)=>{const lock=r.lvl&&p.level<r.lvl,on=cur===i;h+=`<div class="hr-tal hr-rune${on?' on':''}${lock?' lock':''}" style="--bc:${['#cfd8e0','#ff9a4a','#8fd8ff'][i]}"><div><b>${r.n}${on?' <span>выбрана</span>':''}</b><small>${esc(r.d)}${lock?` · с ${r.lvl} ур.`:''}</small></div><button data-a="rune" data-k="${k}:${i}" ${on||lock?'disabled':''}>${on?'✓':'Взять'}</button></div>`})}}
  else{const s=st(),p=P(),row=(a,b)=>`<div class="hr-sr"><span>${a}</span><b>${b}</b></div>`;
   h+=`<div class="hr-stats">${row('Уровень',p.level)}${row('Урон',G.pDmg())}${row('Шанс крита',pct1(G.clamp(.1+s.crit,0,1)))}${row('Сила крита','×'+(1.8+s.critMul).toFixed(2))}${row('Здоровье',G.maxHp())}${row('Поглощение',pct1(G.armorRed()))}${row('Скорость','+'+pct(s.speed))}${row('Перезарядка','−'+pct(s.cd))}${row('Вампиризм',pct1(s.leech))}${row('Шипы',pct(s.thorns))}${row('Выносливость','+'+pct(s.stRegen))}${row('Золото','+'+pct(s.gold))}${row('Опыт','+'+pct(s.xp))}${row('Снижение урона',pct(s.taken))}</div>`;
   const legs=Object.keys(s.legs);if(legs.length)h+=`<div class="hr-h">Легендарные свойства</div>`+legs.map(k=>`<div class="hr-note hr-leg">★ ${LEG[k].n}: ${esc(LEG[k].d)}</div>`).join('');
@@ -261,7 +265,8 @@ function heroHTML(){S.seen=1;const pts=free();
  return h}
 const respecCost=()=>20+P().level*15;
 function heroClick(b){const a=b.dataset.a,k=b.dataset.k,p=P();
- if(a==='cat'){cat=k;return}if(a==='br'){brTab=+k;return}
+ if(a==='cat'){cat=k;return}
+ if(a==='rune'){const[sk,i]=k.split(':');if(G.setRune&&G.setRune(sk,+i)){G.sfx('magic');G.toast(`${G.RUNES[sk][+i].n} · руна выбрана`)}else G.sfx('deny');return}if(a==='br'){brTab=+k;return}
  if(a==='learn'){const t=TBY[k];if(!t||!canLearn(t)){G.sfx('deny');return}const before=G.maxHp();S.t[k]=tr(k)+1;calc();if(G.maxHp()>before)p.hp+=G.maxHp()-before;G.sfx('lvl')}
  else if(a==='respec'){const c=respecCost();if(p.gold<c){G.sfx('deny');return}p.gold-=c;S.t={};calc();p.hp=Math.min(p.hp,G.maxHp());G.toast('Таланты сброшены');G.sfx('quest')}
  else if(a==='equip'){const i=S.bag.findIndex(x=>x.id===+k);if(i<0)return;const it=S.bag[i],before=G.maxHp(),old=S.eq[it.sl];S.bag.splice(i,1);S.eq[it.sl]=it;if(old)S.bag.push(old);calc();const d=G.maxHp()-before;if(d>0)p.hp+=d;p.hp=Math.min(p.hp,G.maxHp());G.sfx('cloth')}
@@ -291,6 +296,7 @@ function css(){const s=document.createElement('style');s.textContent=`
 .hr-pts{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px;font-size:14px}
 .hr-tier{margin:14px 0 2px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.hr-tier.lock{color:#8a7a6a}
 .hr-tal{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center;padding:10px 0 10px 12px;border-left:3px solid rgba(255,255,255,.1);margin:6px 0}
+.hr-rune{grid-template-columns:minmax(0,1fr) 76px}.hr-rune.on{border-left-color:var(--bc);background:linear-gradient(90deg,rgba(255,255,255,.05),transparent)}.hr-rune b span{color:var(--gold);font-size:12px;font-weight:600;margin-left:4px}.hr-tal.hr-rune button{font-size:13px;width:76px;height:40px;padding:6px 4px}
 .hr-tal.on{border-left-color:var(--bc)}.hr-tal.lock{opacity:.5}.hr-tal b{font-size:14.5px}.hr-tal b span{color:var(--bc);font-size:12.5px;margin-left:4px}.hr-tal small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35}
 .hr-tal button{font-size:20px;padding:0;width:44px;height:44px}
 .hr-stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;margin-top:12px}.hr-sr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.hr-sr span{color:var(--mute)}`;

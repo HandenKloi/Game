@@ -307,3 +307,15 @@ Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms 
 - `heart.mp3` is the crater's own track; the `{heart:'ashfield'}` fallback in the music player is gone. The smoke audio block checks that the crater streams it.
 - Dungeon torch flames come from `TFL[def.torch]` (`warm`, `cool`, `violet`; unknown names fall back to `warm`), so «Недра Сердца» burns violet.
 - Balance: non-boss enemies are scaled by the zone (`hm=(1+zi*.75)`, `dm=(1+zi*.55)`), so their base stats must not also grow with the zone. The crater four were cut by 15–18%, so they now hit about 1.2× as hard as the pass for a hero two levels and one gear step ahead.
+
+## Rift and skill runes (5.1.0)
+- **Rift.** `genDungeon(floor)` with `floor>DFL` builds a Rift floor (`DG.rift`). `DG.aff` holds one random key of `RAF`, or two from floor 10. `fp=min(floor,5)` caps pack sizes and trap counts so deep floors stay playable. `DG.fm` keeps growing linearly with depth.
+  - `spawnD` applies the affixes: `stone` is hp ×1.35, `fury` is damage ×1.25, `greed` is reward ×1.5, `swift` sets `e.sm=1.22`, a per-enemy speed factor applied in the enemy move step.
+  - Floors divisible by 5 have a guardian `DG.gtype`, drawn from every `DGN` guard.
+  - `dgGuardDown` always adds a way down. On the first three floors it does not count as a clear in the Rift, and it fires `delve('rguard')` instead of `'clear'`.
+  - `dgs[z].deep` is the record depth. `riftCp(deep)` gives the checkpoint offered in `dgPrompt` (6, 11, 16…). `enterDungeon(f)` starts at any floor.
+- **Runes.** `RUNES[s1|s2|s3]` hold the base form and two variants with `lvl`. `P.runes` is saved in `p.runes`. `runeOf(k)` returns the worn rune, or 0 if it is still locked. `setRune(k,i)` refuses locked runes. The hero mod draws the «Навыки» segment.
+  - The spin now ticks from `P.spinNext`/`P.spinStep`: the base form ticks twice, «Буря» six times with a pull.
+  - `ignite(e,dps)` sets `e.burnT`/`e.burnD`, ticked every 0.5 s in the enemy loop.
+  - `s.slow` shots set `e.slowT`, which slows to 55% in the same move step as `e.sm`. `s.chain` calls `chainBolt`, which draws `fx` of kind `bolt`.
+  - «Громовой прыжок» queues `P.after` quakes.

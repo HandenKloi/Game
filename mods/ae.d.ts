@@ -98,8 +98,8 @@ declare namespace AE {
     hurt?(amount: number, src: any): void;
     perfect?(): void; dodge?(): void;
     skill?(key: 's1' | 's2' | 's3'): void;
-    /** Dungeon events: 'floor' (n), 'clear' (zoneId), 'exit' (zoneId). */
-    delve?(event: 'floor' | 'clear' | 'exit', arg: number | ZoneId): void;
+    /** Dungeon events: 'floor' (n), 'clear' (zoneId), 'rguard' (a Rift guardian, zoneId), 'exit' (zoneId). */
+    delve?(event: 'floor' | 'clear' | 'rguard' | 'exit', arg: number | ZoneId): void;
     /** A dungeon chest opened; tier 0 room, 1 arena, 2 guardian. */
     chest?(chest: Point & { tier: number }): void;
     /** Below ground world hooks (zone, update, draw, interact, minimap...) are skipped unless the mod opts in: true for all, or a list of hook names. */
@@ -192,12 +192,15 @@ declare namespace AE {
 
     // dungeons
     /** null on the surface; floor, floors, name and done below ground. */
-    readonly dungeon: { zone: ZoneId; floor: number; floors: number; name: string; done: boolean } | null;
-    readonly dgs: Record<string, { best: number; clears: number }>;
+    readonly dungeon: { zone: ZoneId; floor: number; floors: number; name: string; done: boolean; rift: boolean; aff: string[] } | null;
+    readonly dgs: Record<string, { best: number; clears: number; deep?: number }>;
     /** True for a wall or a locked door below ground; always false on the surface. */
     solidAt(x: number, y: number): boolean;
     /** Draws the heroine as she looks now (gear included) into a canvas: the hero tab portrait. */
     portrait(canvas: HTMLCanvasElement): void;
+    readonly RUNES: Record<'s1' | 's2' | 's3', { n: string; d: string; lvl?: number }[]>;
+    runeOf(k: 's1' | 's2' | 's3'): number;
+    setRune(k: 's1' | 's2' | 's3', i: number): boolean;
 
     // collision and placement
     addCollider(x: number, y: number, r: number): Point;

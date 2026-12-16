@@ -60,8 +60,11 @@ const ACH=[
  {id:'dig1',n:'Кладоискательница',d:'Выкопать клад',ok:()=>S.digs>=1},
  {id:'dig5',n:'Охотница за сокровищами',d:'Выкопать 5 кладов',ok:()=>S.digs>=5,p:()=>`${Math.min(S.digs,5)}/5`},
  {id:'dg1',n:'Спуск во тьму',d:'Пройти подземелье до конца',ok:()=>dgClears()>=1},
- {id:'dgall',n:'Хозяйка глубин',d:'Пройти все пять подземелий',ok:()=>ZIDS.every(z=>((G.dgs||{})[z]||{}).clears>0),p:()=>`${ZIDS.filter(z=>((G.dgs||{})[z]||{}).clears>0).length}/4`}
+ {id:'dgall',n:'Хозяйка глубин',d:'Пройти все пять подземелий',ok:()=>ZIDS.every(z=>((G.dgs||{})[z]||{}).clears>0),p:()=>`${ZIDS.filter(z=>((G.dgs||{})[z]||{}).clears>0).length}/${ZIDS.length}`},
+ {id:'rift10',n:'Дно без дна',d:'Дойти до 10-го этажа Разлома',ok:()=>riftDeep()>=10,p:()=>`${Math.min(riftDeep(),10)}/10`},
+ {id:'rift20',n:'Сквозь бездну',d:'Дойти до 20-го этажа Разлома',ok:()=>riftDeep()>=20,p:()=>`${Math.min(riftDeep(),20)}/20`}
 ];
+const riftDeep=()=>{let n=0;const d=G.dgs||{};for(const k in d)n=Math.max(n,d[k].deep|0);return n};
 const dgClears=()=>{let n=0;const d=G.dgs||{};for(const k in d)n+=d[k].clears|0;return n};
 function checkAch(){let k=0;for(const a of ACH)if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=1;const n=a.n;setTimeout(()=>{G.toast(`Достижение · ${n}`);snd.ach();const P=G.P;G.burst(P.x,P.y,'gold',16,150)},400+k++*900)}if(k)G.save()}
 
@@ -405,6 +408,7 @@ function tabHTML(){const fishN=FORDER.filter(k=>S.fish[k]).length;
  const cards=FORDER.map(k=>{const r=S.fish[k],f=FISH[k];return`<div class="fn-fc${r?'':' no'}"><img src="${fishIcon(k,!r)}" alt=""><b${r?` style="color:${f.color}"`:''}>${r?f.name:'???'}</b>${r?`${r.n} шт · ${fmtW(r.best)}`:k==='fish_ember'?'Только в лаве':'Не поймана'}</div>`}).join('');
  const d=S.dice,net=d.net>0?'+'+d.net:String(d.net).replace('-','−');
  const trials=ZIDS.map(z=>{const b=S.trial[z]|0,tr=tier(b);return`<div class="fn-tr"><span><i class="fn-medal" style="background:${MEDAL_C[tr]}"></i>${G.ZONES[z].name}</span><span>${b?`<b>${b}</b> · ${MEDAL[tr]}`:'<em>нет попыток</em>'}</span></div>`}).join('');
+ const rift=ZIDS.map(z=>{const b=((G.dgs||{})[z]||{}).deep|0;return`<div class="fn-tr"><span>${G.ZONES[z].name}</span><span>${b?`этаж <b>${b}</b>`:'<em>не открыт</em>'}</span></div>`}).join('');
  const maps=G.count('map'),here=S.dig&&S.dig.z===G.zoneId,sub=S.dig?(here?'Клад отмечен на миникарте — найдите крест и копайте':`Клад ждёт: ${G.ZONES[S.dig.z].name}`):maps?'Откроет место клада в этой зоне':'Выпадает с врагов, с боссов — всегда';
  const done=ACH.filter(a=>S.ach[a.id]).length;
  const ach=ACH.map(a=>`<div class="fn-a${S.ach[a.id]?' on':''}"><b>${a.n}</b>${a.d}${!S.ach[a.id]&&a.p?` · ${a.p()}`:''}</div>`).join('');
@@ -412,6 +416,7 @@ function tabHTML(){const fishN=FORDER.filter(k=>S.fish[k]).length;
  <div class="fn-kv"><span>Поймано <b>${S.caught}</b></span>${S.big?`<span>Самая крупная <b>${FISH[S.big.k].name} · ${fmtW(S.big.w)}</b></span>`:''}${G.ITEM.bait?`<span>Наживка <b>${G.count('bait')}</b></span>`:''}</div>
  <div class="fn-h">Кости</div><div class="fn-kv"><span>Победы <b>${d.w}</b></span><span>Поражения <b>${d.l}</b></span><span>Ничьи <b>${d.t}</b></span><span>Итог <b>${net}</b></span><span>Лучшая серия <b>${d.best}</b></span></div>
  <div class="fn-h">Камень испытаний</div>${trials}<div class="fn-note">Бронза ${TIERS[0]} · серебро ${TIERS[1]} · золото ${TIERS[2]} очков</div>
+ <div class="fn-h">Разлом · рекорд глубины</div>${rift}<div class="fn-note">Открывается за стражем подземелья. Каждый пятый этаж — страж, с этажа 6 можно начинать с контрольной точки.</div>
  <div class="fn-h">Карты сокровищ</div><div class="row"><div><b>Карта сокровищ · ${maps}</b><small>${sub}</small></div><button data-fn="map"${maps&&!S.dig?'':' disabled'}>Использовать</button></div>
  <div class="fn-h">Достижения · ${done}/${ACH.length}</div><div class="fn-ach">${ach}</div></div>`}
 function tabClick(b){if(b.dataset.fn==='map'){if(useMap()){G.closeSheet();G.toast('Клад отмечен на карте');setTimeout(()=>{const s=S.dig;if(s&&s.z===G.zoneId)ring(s.x,s.y,40,1,GOLD)},50)}}}
@@ -483,7 +488,7 @@ const M={id:'fun',name:'Развлечения',version:1,
   const sh=findShore();if(sh)cand(sh,76,G.Z.ponds.some(p=>p===sh.p&&p.lava)?'Рыбачить в лаве':'Рыбачить',startFish,-14)},
  kill(e){if(e.funTrial&&T&&T.cd<=0)trialKill(e);if(e.boss||rnd()<.02)G.drop('map',1,e.x,e.y)},
  collect(k){if(k==='map'&&!S.hint){S.hint=1;setTimeout(()=>G.toast('Карта сокровищ · откройте «Трофеи» в меню'),300)}},
- delve(ev){if(ev==='clear')checkAch()},
+ delve(ev){if(ev==='clear'||ev==='floor'||ev==='rguard')checkAch()},
  die(){if(F){F=null}if(Dg){Dg=null}release();if(T)endTrial(false,'Испытание провалено')},
  ground(c,vis){const Z=G.Z;
   if(stone&&vis(stone.x,stone.y+60)){c.strokeStyle=G.rgba(Z.pal.accent,T?.28:.12);c.lineWidth=2;c.beginPath();c.ellipse(stone.x,stone.y*ISO,62,62*ISO,0,0,TAU);c.stroke();

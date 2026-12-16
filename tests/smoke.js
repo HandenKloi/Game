@@ -272,14 +272,40 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(gd.floor===3&&gd.g==='lich'&&gd.boss,`dungeon: floor 3 ends with the guardian, shown as a boss ${JSON.stringify(gd)}`);
  const dn=await p.evaluate(()=>{const D=__AE.dg;AE.hitEnemy(D.guard,1e8,0,0,false,'swing1');for(let i=0;i<5;i++)__AE.update(1/60);return{done:D.done,exit:D.objs.some(o=>o.t==='exit'),big:D.objs.some(o=>o.t==='chest'&&o.tier===2),rec:AE.dgs.mistwood,qs:__AE.qs.mistwood.s}});
  check(dn.done&&dn.exit&&dn.big&&dn.rec&&dn.rec.clears===1&&dn.rec.best===3&&dn.qs===0,`dungeon: the guardian falls — big chest, exit, a clear on record, zone quest untouched ${JSON.stringify(dn)}`);
+ const rf=await p.evaluate(()=>{const o=__AE.dg.objs.find(o=>o.use==='Войти в Разлом');return !!o&&(__AE.dgUse(o),true)});await p.waitForTimeout(900);
+ const r4=await p.evaluate(()=>({d:AE.dungeon,obj:document.getElementById('objText').textContent,down:__AE.dg.objs.some(o=>o.t==='down'),n:AE.enemies.filter(e=>!e.dead).length}));
+ check(rf&&r4.d.floor===4&&r4.d.rift&&r4.d.aff.length===1&&r4.down&&r4.n>0&&/Разлом/.test(r4.obj),`rift: past the guardian the stairs lead into the Rift, floor 4 with an affix and a way down ${JSON.stringify(r4)}`);
+ await p.evaluate(()=>__AE.dgDescend());await p.waitForTimeout(900);
+ const r5=await p.evaluate(()=>{const D=__AE.dg;__AE.tp(D.end.cx,D.end.cy);for(let i=0;i<10;i++)__AE.update(1/60);const g=D.guard,ok=!!g&&g.type===D.gtype;AE.hitEnemy(g,1e9,0,0,false,'swing1');for(let i=0;i<5;i++)__AE.update(1/60);return{ok,gt:D.gtype,next:D.objs.some(o=>o.use==='Глубже: этаж 6'),deep:AE.dgs.mistwood.deep,clears:AE.dgs.mistwood.clears}});
+ check(r5.ok&&r5.next&&r5.deep===5&&r5.clears===1,`rift: every fifth floor has a guardian from any dungeon, beating it opens the way deeper, the depth is recorded ${JSON.stringify(r5)}`);
  await p.evaluate(()=>__AE.dgLeave());await p.waitForTimeout(900);
  const out=await p.evaluate(()=>({dg:AE.dungeon,near:Math.round(Math.hypot(AE.P.x-__AE.gate.x,AE.P.y-__AE.gate.y)),en:AE.enemies.length,props:AE.props.length,mods:Object.values(AE.modErrors).length,saved:JSON.parse(localStorage.getItem('aethernfall_try_mistwood')).dgs}));
- check(!out.dg&&out.near<120&&out.en>5&&out.props>50&&out.saved.mistwood.clears===1,`dungeon: the way out returns to the gate, the overworld as it was, the clear saved ${JSON.stringify(out)}`);
+ check(!out.dg&&out.near<120&&out.en>5&&out.props>50&&out.saved.mistwood.clears===1&&out.saved.mistwood.deep===5,`dungeon: the way out returns to the gate, the overworld as it was, the clear saved ${JSON.stringify(out)}`);
  await p.evaluate(()=>__AE.enterDungeon());await p.waitForTimeout(800);
  await p.evaluate(()=>{const P=AE.P;P.iframes=0;P.hp=1;AE.hurtPlayer(1e7,null,true)});await p.waitForTimeout(2300);
  const dd=await p.evaluate(()=>({dg:!!AE.dungeon,dead:AE.P.dead,camp:Math.round(Math.hypot(AE.P.x-AE.Z.camp.x,AE.P.y-AE.Z.camp.y))}));
  check(!dd.dg&&!dd.dead&&dd.camp<150,`dungeon: dying below wakes you at the camp fire ${JSON.stringify(dd)}`);
  check(!errs.length,`dungeon: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // skill runes: choose in the hero tab, each variant changes the skill, the choice is saved
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=heart',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ await p.evaluate(()=>{AE.P.level=16;AE.openSheet('hero')});await p.waitForTimeout(200);await p.click('[data-a=cat][data-k=sk]');await p.waitForTimeout(200);
+ const lk=await p.evaluate(()=>({n:document.querySelectorAll('[data-a=rune]').length}));
+ await p.click('[data-a=rune][data-k="s2:1"]');await p.waitForTimeout(200);await p.evaluate(()=>AE.closeSheet());
+ const ch=await p.evaluate(()=>{const P=AE.P,E=AE.enemies.filter(e=>!e.dead).slice(0,4);E.forEach((e,i)=>{e.x=P.x+90+i*70;e.y=P.y;e.st='stun';e.t=9;e.kx=e.ky=0});P.dir=0;P.st=100;P.cd.s2=0;return{r:AE.runeOf('s2')}});
+ await p.keyboard.press('2');await p.evaluate(()=>{for(let i=0;i<40;i++)__AE.update(1/60)});
+ ch.hit=await p.evaluate(()=>AE.enemies.filter(e=>e.hp<e.max).length);
+ check(lk.n===9&&ch.r===1&&ch.hit>=3,`runes: the hero tab lists nine runes, the chain lightning jumps between enemies ${JSON.stringify({...lk,...ch})}`);
+ const fw=await p.evaluate(()=>{AE.setRune('s1',1);AE.setRune('s3',2);const P=AE.P;P.st=100;P.cd.s1=0;for(const e of AE.enemies.filter(e=>!e.dead).slice(0,3)){e.x=P.x+50;e.y=P.y+20;e.st='stun';e.t=9}return 1});
+ await p.keyboard.press('1');await p.evaluate(()=>{for(let i=0;i<40;i++)__AE.update(1/60)});
+ const burn=await p.evaluate(()=>AE.enemies.filter(e=>e.burnT>AE.time).length);
+ const lock=await p.evaluate(()=>{AE.P.level=5;const r=AE.setRune('s2',2);AE.P.level=16;return r});
+ await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const sv=await p.evaluate(()=>AE.P.runes);
+ check(burn>0&&lock===false&&sv.s1===1&&sv.s2===1&&sv.s3===2,`runes: the fire whirl sets enemies alight, a locked rune can't be taken, the choice survives a reload ${JSON.stringify({burn,lock,sv})}`);
+ check(!errs.length,`runes: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
