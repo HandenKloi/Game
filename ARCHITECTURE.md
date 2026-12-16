@@ -303,3 +303,7 @@ Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms 
 - **Mods:** life (three villagers, two lore stones, shrines, a spring, crows only), quests (contracts, elites, a delivery line, Вейл's board text), economy (prices), fun (trials and the five-dungeon trophy), story (Вейл's topics, two echoes, the father's vision, chapter VI and an epilogue; shards stay four).
 - **Test link** `?zone=heart` starts at level 12 with sword and armour 3.
 
+## Polish (5.0.0)
+- `heart.mp3` is the crater's own track; the `{heart:'ashfield'}` fallback in the music player is gone. The smoke audio block checks that the crater streams it.
+- Dungeon torch flames come from `TFL[def.torch]` (`warm`, `cool`, `violet`; unknown names fall back to `warm`), so «Недра Сердца» burns violet.
+- Balance: non-boss enemies are scaled by the zone (`hm=(1+zi*.75)`, `dm=(1+zi*.55)`), so their base stats must not also grow with the zone. The crater four were cut by 15–18%, so they now hit about 1.2× as hard as the pass for a hero two levels and one gear step ahead.

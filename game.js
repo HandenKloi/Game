@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='4.9.0';
+const VERSION='5.0.0';
 const $=id=>document.getElementById(id);
 const cv=$('game');let ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -102,10 +102,10 @@ const ET={
  ilich:{n:'Ледяной лич',hp:1050,dmg:19,spd:76,r:26,range:62,wind:.7,rec:.8,cd:.95,aggro:520,xp:240,gold:[90,130],atk:['melee','spikes','fan','nova'],boss:1,draw:'ilich',s:1.6,h:96,shot:'frost',summon:'skel'},
  warden:{n:'Древний страж',hp:1250,dmg:24,spd:62,r:34,range:80,wind:.75,rec:.8,cd:.9,aggro:520,xp:260,gold:[90,130],atk:['melee','slam','slam','lunge'],boss:1,heavy:1,draw:'golem',s:1.5,h:104,summon:'skel'},
  exec:{n:'Палач копей',hp:1300,dmg:26,spd:80,r:30,range:70,wind:.8,rec:.8,cd:.9,aggro:520,xp:300,gold:[100,150],atk:['melee','slam','lunge','melee'],boss:1,heavy:1,draw:'exec',s:2,h:120,summon:'imp'},
- voidwolf:{n:'Пустотный волк',hp:115,dmg:14,spd:170,r:17,range:42,wind:.38,rec:.5,cd:.8,aggro:380,xp:16,gold:[3,6],atk:['lunge','melee'],draw:'wolf',h:38,fur:'#3a2f4f',dark:'#1f1830',eye:'#e0b0ff'},
- starknight:{n:'Звёздный рыцарь',hp:280,dmg:22,spd:84,r:18,range:52,wind:.6,rec:.6,cd:1.1,aggro:340,xp:30,gold:[7,13],atk:['melee','lunge','melee'],draw:'starknight',h:64,drop:['ore',.3]},
- starcaster:{n:'Звездочёт',hp:130,dmg:15,spd:92,r:16,range:320,wind:.7,rec:.9,cd:1.5,aggro:430,xp:22,gold:[5,9],atk:['shot','shot','fan'],ranged:1,draw:'starcaster',h:60,shot:'soul',drop:['herb',.2]},
- shardgolem:{n:'Осколочный голем',hp:400,dmg:27,spd:56,r:25,range:58,wind:.8,rec:.9,cd:1.4,aggro:270,xp:36,gold:[8,15],atk:['melee','slam'],heavy:1,draw:'golem',h:72,drop:['ore',.4],gb:'#4a4260',gl:'#8a7ab8',gr:'#e0b0ff'},
+ voidwolf:{n:'Пустотный волк',hp:95,dmg:12,spd:170,r:17,range:42,wind:.38,rec:.5,cd:.8,aggro:380,xp:16,gold:[3,6],atk:['lunge','melee'],draw:'wolf',h:38,fur:'#3a2f4f',dark:'#1f1830',eye:'#e0b0ff'},
+ starknight:{n:'Звёздный рыцарь',hp:230,dmg:19,spd:84,r:18,range:52,wind:.6,rec:.6,cd:1.1,aggro:340,xp:30,gold:[7,13],atk:['melee','lunge','melee'],draw:'starknight',h:64,drop:['ore',.3]},
+ starcaster:{n:'Звездочёт',hp:110,dmg:13,spd:92,r:16,range:320,wind:.7,rec:.9,cd:1.5,aggro:430,xp:22,gold:[5,9],atk:['shot','shot','fan'],ranged:1,draw:'starcaster',h:60,shot:'soul',drop:['herb',.2]},
+ shardgolem:{n:'Осколочный голем',hp:330,dmg:24,spd:56,r:25,range:58,wind:.8,rec:.9,cd:1.4,aggro:270,xp:36,gold:[8,15],atk:['melee','slam'],heavy:1,draw:'golem',h:72,drop:['ore',.4],gb:'#4a4260',gl:'#8a7ab8',gr:'#e0b0ff'},
  kair:{n:'Звёздный следопыт',hp:2200,dmg:25,spd:92,r:28,range:64,wind:.65,rec:.75,cd:.8,aggro:480,xp:620,gold:[200,280],atk:['lunge','fan','spikes','melee','nova'],boss:1,draw:'kair',s:1.6,h:100,shot:'soul',summon:'voidwolf',spk:'star'},
  voidlich:{n:'Пожиратель света',hp:1150,dmg:21,spd:78,r:26,range:62,wind:.7,rec:.8,cd:.95,aggro:520,xp:280,gold:[110,160],atk:['melee','spikes','fan','nova'],boss:1,draw:'voidlich',s:1.6,h:96,shot:'soul',summon:'starknight',spk:'star'},
  ember:{n:'Повелитель пепла',hp:1500,dmg:20,spd:88,r:28,range:330,wind:.7,rec:.8,cd:.8,aggro:470,xp:380,gold:[130,180],atk:['fan','nova','shot'],boss:1,ranged:1,draw:'ember',s:1.3,h:96}
@@ -418,7 +418,7 @@ function musicTick(dt){const m=A.m;let want=null;
  const el=m.el[m.i];if(want&&!el.paused&&(m.seamTest||el.duration>8&&el.currentTime>el.duration-1.5))musicStart(want,.35)}
 function musicStart(want,tau){const m=A.m,t=A.c.currentTime,o=m.i,old=m.el[o];m.seamTest=0;
  m.g[o].gain.cancelScheduledValues(t);m.g[o].gain.setTargetAtTime(0,t,tau);old.loop=false;setTimeout(()=>{if(m.el[m.i]!==old||!m.cur)old.pause()},2600);
- if(!want)return;m.i=o^1;const el=m.el[m.i],g=m.g[m.i];el.loop=true;el.src=AU+`music/${({heart:'ashfield'})[want]||want}.mp3`;el.currentTime=0;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(1,t,tau);el.play().catch(()=>{m.blocked=m.i})}
+ if(!want)return;m.i=o^1;const el=m.el[m.i],g=m.g[m.i];el.loop=true;el.src=AU+`music/${want}.mp3`;el.currentTime=0;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(1,t,tau);el.play().catch(()=>{m.blocked=m.i})}
 function silentWav(){const n=441,b=new DataView(new ArrayBuffer(44+n*2)),w=(o,str)=>{for(let i=0;i<str.length;i++)b.setUint8(o+i,str.charCodeAt(i))};
  w(0,'RIFF');b.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,n*2,true);
  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
@@ -794,8 +794,9 @@ function dgCollect(x0,x1,wy0,wy1,vis){const tx0=Math.max(0,Math.floor(x0/DT)-1),
  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const o=DG.wo[dI(tx,ty)];if(o)dl.push(o)}
  for(const o of DG.objs)if(o.t!=='down'&&o.t!=='up'&&o.t!=='exit'&&vis(o.x,o.y))dl.push(o);
  if(DG.sealed!==null){const id=DG.sealed+1;for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)if(DG.door[dI(tx,ty)]===id)dl.push({dk:'dgo',t:'bars',x:(tx+.5)*DT,y:(ty+.5)*DT})}}
+const TFL={warm:[['#ff5a20',16,6],['#ffd27a',10,3.5]],cool:[['#6ac8ff',16,6],['#c8f0ff',10,3.5]],violet:[['#9a5cff',16,6],['#eedcff',10,3.5]]};
 function dgEmissive(vis){const def=dgDef(),fl=Math.sin(time*13)*.5+Math.sin(time*7.3)*.5;
- for(const t of DG.torches){if(!vis(t.x,t.y))continue;const x=t.x,y=t.y*ISO-t.h;glow(x,y-6,34+fl*3,def.torch,.55);ctx.globalAlpha=.9;for(const[c,h,w]of[[def.torch==='cool'?'#6ac8ff':'#ff5a20',16,6],[def.torch==='cool'?'#c8f0ff':'#ffd27a',10,3.5]]){const hh=h+Math.sin(time*11+t.ph)*3;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w,y);ctx.quadraticCurveTo(x-w,y-hh*.6,x+Math.sin(time*9+t.ph)*2,y-hh);ctx.quadraticCurveTo(x+w,y-hh*.6,x+w,y);ctx.fill()}}
+ for(const t of DG.torches){if(!vis(t.x,t.y))continue;const x=t.x,y=t.y*ISO-t.h;glow(x,y-6,34+fl*3,def.torch,.55);ctx.globalAlpha=.9;for(const[c,h,w]of(TFL[def.torch]||TFL.warm)){const hh=h+Math.sin(time*11+t.ph)*3;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-w,y);ctx.quadraticCurveTo(x-w,y-hh*.6,x+Math.sin(time*9+t.ph)*2,y-hh);ctx.quadraticCurveTo(x+w,y-hh*.6,x+w,y);ctx.fill()}}
  for(const o of DG.objs){if(!vis(o.x,o.y))continue;const y=o.y*ISO;
   if(o.t==='shrine'&&!o.used)glow(o.x,y-20,40+Math.sin(time*2)*4,'cool',.55);
   else if(o.t==='chest'&&!o.open)glow(o.x,y-14,o.tier===2?44:28,'gold',.18+Math.sin(time*3+o.x)*.06);
@@ -1430,6 +1431,6 @@ globalThis.AE=G;
 globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss},
  get gate(){return gate},get dg(){return DG},enterDungeon,exitDungeon,dgDescend,dgLeave,dgUse,collide};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4016').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4017').catch(()=>{})}catch{}
 boot();
 })();

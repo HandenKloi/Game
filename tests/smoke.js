@@ -145,6 +145,8 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(a.music==='stonevale'&&/^stonevale\.mp3:[0-9.]+$/.test(a.src[1])&&/^stonevale\.mp3:paused$/.test(a.src[0]),`audio: track end crossfades into a fresh copy, no loop gap ${JSON.stringify(a.src)}`);
  await p.evaluate(()=>__AE.go('frostpass'));await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
  check(a.music==='frostpass'&&a.src.some(s=>/^frostpass\.mp3:[0-9.]+$/.test(s)),`audio: the pass has its own track ${JSON.stringify(a.src)}`);
+ await p.evaluate(()=>__AE.go('heart'));await p.waitForTimeout(3000);a=await p.evaluate(()=>__AE.audio);
+ check(a.music==='heart'&&a.src.some(s=>/^heart\.mp3:[0-9.]+$/.test(s)),`audio: the crater has its own track ${JSON.stringify(a.src)}`);
  await p.evaluate(()=>AE.openSheet('set'));await p.click('button[data-s="music"][data-v="0"]');await p.evaluate(()=>AE.closeSheet());await p.waitForTimeout(3000);
  a=await p.evaluate(()=>__AE.audio);const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('aef_settings_v4')));
  check(a.music===null&&a.src.every(s=>/:paused$/.test(s))&&st.music===0&&st.sfx===2&&!('sound' in st),`audio: music off stops it and is saved ${JSON.stringify(st)}`);
