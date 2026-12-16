@@ -8,7 +8,7 @@ const args=process.argv.slice(2);
 const base=args.find(a=>a.startsWith('http'))||'http://localhost:8780/';
 const shots=args.includes('--shots')?args[args.indexOf('--shots')+1]:null;
 const EXPECT={items:27,tabs:7,mods:['economy','quests','life','fun','hero','story']};
-const ZONES=['mistwood','stonevale','ashfield','frostpass'];
+const ZONES=['mistwood','stonevale','ashfield','frostpass','heart'];
 let fails=0;const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg);if(!ok)fails++};
 
 (async()=>{const b=await chromium.launch();
@@ -162,7 +162,7 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  check(old.zone==='ashfield'&&old.fp&&old.fp.s===0&&old.ash===4&&old.next==='frostpass',`frost: a 4.3 save loads, its portal now leads to the pass ${JSON.stringify(old)}`);
  await p.evaluate(()=>__AE.go('frostpass'));await p.waitForTimeout(300);
  const z=await p.evaluate(()=>{for(let i=0;i<300;i++)__AE.update(1/60);const t={};for(const e of __AE.enemies)t[e.type]=(t[e.type]||0)+1;return{t,npc:AE.Z.npc.name,next:AE.Z.next}});
- check(z.t.icewolf>0&&z.t.troll>0&&z.t.wraith>0&&z.next==='mistwood',`frost: the pass spawns ice wolves, trolls and wraiths ${JSON.stringify(z)}`);
+ check(z.t.icewolf>0&&z.t.troll>0&&z.t.wraith>0&&z.next==='heart',`frost: the pass spawns ice wolves, trolls and wraiths ${JSON.stringify(z)}`);
  const sl=await p.evaluate(()=>{const P=__AE.P;P.max=P.hp=9999;const w=__AE.enemies.find(e=>e.type==='wraith'&&!e.dead);__AE.tp(w.x-220,w.y);let got=0;
   for(let i=0;i<60*10&&!got;i++){__AE.update(1/60);P.hp=Math.max(P.hp,5000);if(P.slowT>AE.time)got=1}return got});
  check(sl===1,'frost: a wraith frost bolt slows the player');
@@ -175,6 +175,17 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const bs=await p.evaluate(()=>{const P=__AE.P;__AE.setStep(3);const B=__AE.boss;__AE.tp(B.x-200,B.y);let spk=0,hit=0;
   for(let i=0;i<60*20;i++){const h=P.hp;__AE.update(1/60);if(B.spk)spk++;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
  check(bs.type==='frostlord'&&bs.spk>0,`frost: the boss spawns and telegraphs ice spikes ${JSON.stringify(bs)}`);
+ await p.evaluate(()=>__AE.go('heart'));await p.waitForTimeout(300);
+ const hz=await p.evaluate(()=>{for(let i=0;i<300;i++)__AE.update(1/60);const t={};for(const e of __AE.enemies)t[e.type]=(t[e.type]||0)+1;return{t,npc:AE.Z.npc.name,next:AE.Z.next,pools:AE.Z.ponds.filter(p=>p.lava).length,mods:Object.keys(AE.modErrors)}});
+ check(hz.t.voidwolf>0&&hz.t.starknight>0&&hz.t.starcaster>0&&hz.t.shardgolem>0&&hz.npc==='Смотритель Вейл'&&hz.next==='mistwood'&&hz.pools===3&&!hz.mods.length,`heart: the crater spawns its four new enemies, Вейл waits there, the portal leads home ${JSON.stringify(hz)}`);
+ const hb=await p.evaluate(()=>{const P=__AE.P;__AE.setStep(3);const B=__AE.boss;__AE.tp(B.x-200,B.y);let spk=0,sum=0;
+  for(let i=0;i<60*25;i++){__AE.update(1/60);if(B.spk)spk++;if(__AE.enemies.some(e=>e.type==='voidwolf'&&e.pack==='summon'))sum=1;P.hp=Math.max(P.hp,5000)}return{type:B.type,spk,name:B.d.n}});
+ check(hb.type==='kair'&&hb.spk>0,`heart: the father spawns as the boss and telegraphs crystal spikes ${JSON.stringify(hb)}`);
+ const hk=await p.evaluate(()=>{const B=__AE.boss;AE.hitEnemy(B,1e8,0,0,false,'swing1');for(let i=0;i<5;i++)__AE.update(1/60);const st=__AE.mods.find(m=>m.id==='story').dbg.S;return{dead:!!B.dead,kair:!!st.ch.kair,q:__AE.qs.heart.s}});
+ await p.waitForTimeout(1900);const hv=await p.evaluate(()=>{const n=document.getElementById('dlgName').textContent,t=document.getElementById('dlgText').textContent;AE.closeDialog();return{n,t:/Кайр|костёр|Костёр/.test(t)}});
+ check(hk.dead&&hk.kair&&hk.q===4&&hv.n==='Видение',`heart: beating him opens chapter VI and shows the vision ${JSON.stringify({...hk,...hv})}`);
+ const cy=await p.evaluate(()=>new Promise(r=>{const c0=AE.cycle;__AE.travel();setTimeout(()=>r({zone:__AE.zone,c0,c1:AE.cycle}),900)}));
+ check(cy.zone==='mistwood'&&cy.c1===cy.c0+1,`heart: the portal home starts a new cycle ${JSON.stringify(cy)}`);
  check(!errs.length,`frost: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // test link ?zone=frostpass: own save slot, starts at level 7 in that zone, main save untouched

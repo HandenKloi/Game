@@ -3,7 +3,7 @@
 const G=globalThis.AE;if(!G)return;
 const TAU=Math.PI*2,ISO=G.ISO,{clamp,lerp,hyp}=G,rnd=Math.random;
 const GOLD='#e8c27a',FONT='system-ui,-apple-system,"SF Pro Text","Segoe UI",Roboto,sans-serif';
-const ZIDS=['mistwood','stonevale','ashfield','frostpass'];
+const ZIDS=['mistwood','stonevale','ashfield','frostpass','heart'];
 
 /* ---------- data ---------- */
 const FISH={
@@ -60,7 +60,7 @@ const ACH=[
  {id:'dig1',n:'Кладоискательница',d:'Выкопать клад',ok:()=>S.digs>=1},
  {id:'dig5',n:'Охотница за сокровищами',d:'Выкопать 5 кладов',ok:()=>S.digs>=5,p:()=>`${Math.min(S.digs,5)}/5`},
  {id:'dg1',n:'Спуск во тьму',d:'Пройти подземелье до конца',ok:()=>dgClears()>=1},
- {id:'dgall',n:'Хозяйка глубин',d:'Пройти все четыре подземелья',ok:()=>ZIDS.every(z=>((G.dgs||{})[z]||{}).clears>0),p:()=>`${ZIDS.filter(z=>((G.dgs||{})[z]||{}).clears>0).length}/4`}
+ {id:'dgall',n:'Хозяйка глубин',d:'Пройти все пять подземелий',ok:()=>ZIDS.every(z=>((G.dgs||{})[z]||{}).clears>0),p:()=>`${ZIDS.filter(z=>((G.dgs||{})[z]||{}).clears>0).length}/4`}
 ];
 const dgClears=()=>{let n=0;const d=G.dgs||{};for(const k in d)n+=d[k].clears|0;return n};
 function checkAch(){let k=0;for(const a of ACH)if(!S.ach[a.id]&&a.ok()){S.ach[a.id]=1;const n=a.n;setTimeout(()=>{G.toast(`Достижение · ${n}`);snd.ach();const P=G.P;G.burst(P.x,P.y,'gold',16,150)},400+k++*900)}if(k)G.save()}

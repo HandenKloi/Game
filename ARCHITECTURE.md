@@ -295,3 +295,11 @@ Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms 
 - **Combat feedback.** The swing arc takes the blade glow colour. A dash records an afterimage every 35 ms (`ghosts`, alive 0.24 s, only with outlines on) and draws them behind her at fading alpha.
 - **Portrait.** `ctx` is a `let`: `portrait(canvas)` swaps it for the canvas's context, draws `humanoid` at a fixed scale, and swaps back in `finally`. The hero tab draws it on the next animation frame after rendering.
 
+## The fifth zone: Сердце Падения (4.9.0)
+- **`ZONES.heart`** (`i:4`) sits between the Frost Pass and the next cycle: `frostpass.next='heart'`, `heart.next='mistwood'`, so `travel()` still bumps the cycle on the way to the forest. Old saves load as before; `qs.heart` starts at step 0.
+- **Palette-driven variants instead of new code paths.** Star pools are `lava` ponds (same damage, fishing, salamander rules) coloured by `pal.lava/lavaHi`, lit with `pal.lavaGlow`; ground cracks use `pal.crack`; crystals, monolith runes and obsidian edges read `pal.cry`, `pal.rune`, `pal.obsEdge`. Ground decals have an `i===4` branch (violet sparks, black snow). Atmosphere `star` adds particle kind 9 (rising violet motes).
+- **Enemies.** `voidwolf` (wolf drawing with `fur/dark/eye`), `starknight` (a humanoid wearing the 4.8 gear fields), `starcaster` (staff, `soul` shots and a fan), `shardgolem` (golem drawing with `gb/gl/gr` colours), boss `kair` and dungeon guard `voidlich`. `d.spk:'star'` turns spikes violet (telegraph, blades, glow).
+- **Music:** no track of its own yet; `heart` plays `ashfield.mp3` through a name map at the `<audio>` source.
+- **Mods:** life (three villagers, two lore stones, shrines, a spring, crows only), quests (contracts, elites, a delivery line, Вейл's board text), economy (prices), fun (trials and the five-dungeon trophy), story (Вейл's topics, two echoes, the father's vision, chapter VI and an epilogue; shards stay four).
+- **Test link** `?zone=heart` starts at level 12 with sword and armour 3.
+
