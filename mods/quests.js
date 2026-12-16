@@ -112,7 +112,7 @@ const DTK={
  contract:{l:'Наёмник',n:[1,2],g:()=>`Сдать контракты с доски`}};
 const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
 function dayHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
-function dRw(i){const lv=G.P.level,m=1+G.cycle*.5;return{gold:Math.round((45+lv*14)*m*(1+i*.15)),xp:Math.round((30+lv*lv*1.1)*m*(1+i*.15))}}
+function dRw(i){const lv=G.P.level,m=1+G.cycle*.5;return{gold:Math.round((45+lv*14)*m*(1+i*.15)),xp:Math.round((75+lv*lv*2.8)*m*(1+i*.15))}}
 function daily(){const key=dayKey();if(S.daily&&S.daily.d===key)return S.daily;
  const r=G.rng(dayHash(key)),lv=G.P.level,pool=Object.keys(DTK).filter(k=>!DTK[k].lv||lv>=DTK[k].lv),t=[];
  for(let i=0;i<3&&pool.length;i++){const k=pool.splice(r()*pool.length|0,1)[0],[a,b]=DTK[k].n;t.push({k,n:a+Math.round(r()*(b-a)),c:0,done:0,cl:0,rw:dRw(i)})}
@@ -140,8 +140,8 @@ function dailyHTML(){const D=daily(),now=new Date(),mid=new Date(now.getFullYear
  return h}
 
 /* ---------- contracts ---------- */
-function rewards(z,t){const m=mult(z),B={kill:[28,40],gather:[22,30],elite:[65,90],deliver:[30,36],search:[40,55]}[t],j=()=>.88+Math.random()*.24;
- const rw={gold:Math.round(B[0]*m*j()),xp:Math.round(B[1]*m*j()),pot:t==='elite'?1:Math.random()<(t==='search'?.5:.25)?1:0,items:[]};
+function rewards(z,t){const m=mult(z),B={kill:[56,115],gather:[46,90],elite:[90,190],deliver:[60,100],search:[72,140]}[t],xm=(1+((G.ZONES[z]||{}).i||0)*1.5)*(1+G.cycle*.6),j=()=>.88+Math.random()*.24;
+ const rw={gold:Math.round(B[0]*m*j()),xp:Math.round(B[1]*xm*j()),pot:t==='elite'?1:Math.random()<(t==='search'?.5:.25)?1:0,items:[]};
  if(Math.random()<(t==='elite'?.7:.4)){const ext=['pelt','cloth','feather','core','shard','horn','spice','silk','salt'].filter(k=>G.ITEM[k]);
   if(ext.length&&Math.random()<.5)rw.items.push([pick(ext),1+(Math.random()<.4)]);else rw.items.push([pick(['herb','wood','ore']),2+(Math.random()*2|0)])}
  if(t==='elite'){const el=['elixir_str','elixir_def','elixir_spd'].filter(k=>G.ITEM[k]);if(el.length&&Math.random()<.5)rw.items.push([pick(el),1])}
@@ -361,7 +361,7 @@ function journalHTML(){let h=dailyHTML()+`<div class="qs-sec">Контракты
 
 /* ---------- mod ---------- */
 const M={id:'quests',name:'Задания',version:1,
- dbg:{daily,dTick,dClaim,dBonus,dayKey,DTK,get S(){return S}},
+ dbg:{daily,dTick,dClaim,dBonus,dayKey,DTK,rewards,dRw,get S(){return S}},
  init(){try{const el=document.createElement('style');el.textContent=CSS;document.head.appendChild(el)}catch{}
   G.addTab({id:'quests',label:'Журнал',html:journalHTML,click(b){const a=b.dataset.qa;if(a==='dclaim')dClaim(+b.dataset.id);else if(a==='dbonus')dBonus();else return false}})},
  load(d){if(!d||typeof d!=='object'||d.v!==1)return;const f=fresh();

@@ -38,3 +38,18 @@ It exits with code 1 if a check fails.
 CI (`.github/workflows/ci.yml`) runs all of this on every push, plus a compile check of `mods/ae.d.ts`.
 
 `selftest.html` (open from the dev server) runs the static checks: files parse, versions agree, every mod is wired into `index.html` and `sw.js`.
+
+## Economy probe (5.6)
+
+`node tests/econ.js http://localhost:8780/ [zone ...]` plays each zone at its usual level and prints what every source pays in **kills of that zone** (gold / xp) and what sinks cost in **minutes of killing** at 6 kills a minute. Run it by hand after changing rewards or prices; it is not part of CI. The corridors it is read against:
+
+| Source | Kills of the zone (gold / xp) |
+|---|---|
+| contract | 8–18 |
+| one daily task | 10–25 |
+| invasion, over its own kills | 8–14 |
+| thief (gold) | 6–12 |
+| starfall | 4–10 |
+| dungeon guardian (xp) | 20–40 |
+
+Other targets: a level takes 3–10 minutes of killing at the zone's usual level; +1..+5 on an epic costs 30–90 minutes, the first enchant 3–6. The smoke test has a quick guard for the ash fields with wider bounds.

@@ -329,6 +329,16 @@ All in `mods/hero.js`.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
 
+## Balance (5.6.0)
+
+- **Probe.** `tests/econ.js` measures every gold and xp source in kills of its zone: kills, invasion, thief, starfall, contracts, daily tasks, dungeon chests, guardians and Rift floors. It also measures what sinks cost in minutes of killing. The corridors are in tests/README.md.
+- **Changes.** Only constants changed:
+  - quests: the `rewards()` B table and an xp multiplier `xm` that follows zone kill xp (`1+i*1.5`); `dRw` xp;
+  - world: `reward()` gold base and xp, the thief at k=1 with `rew*2`, starfall gold chance .28 and xp;
+  - core: guardian xp `200+i*450`, Rift guardian `1+.03*floor`, Rift floor xp `(60+i*90)*(1+.06*(nf-DFL))`;
+  - hero: `upCost` `1+lv/7`; `enchCost` and `punchCost` scale with `1+lv/20`.
+- **Guard.** A quick smoke block in the ash fields guards the corridors with wider bounds.
+
 ## Effects polish (5.5.0)
 
 - **Core fx.** New `fx` kinds:

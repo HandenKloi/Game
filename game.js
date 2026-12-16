@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='5.5.0';
+const VERSION='5.6.0';
 const $=id=>document.getElementById(id);
 const cv=$('game');let ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -706,7 +706,7 @@ function enterDungeon(f=1){if(DG||transitioning||!dgDef())return;transitioning=t
 function dgFloorIn(){const r=dgRec();r.best=Math.max(r.best,Math.min(DG.floor,DFL));if(DG.rift){if(DG.floor>(r.deep||0)){r.deep=DG.floor;if(DG.floor>DFL+1){const f=DG.floor;setTimeout(()=>toast(`Новый рекорд Разлома · этаж ${f}`),1600)}}}initAtmo();hook('zone',zoneId);hook('delve','floor',DG.floor);updateObj(true);dgTitle();save()}
 function dgTitle(){const t=$('title');$('titleBig').textContent=DG.rift?'Разлом':dgDef().n;$('titleSmall').textContent=DG.rift?`Этаж ${DG.floor} · ${DG.aff.map(k=>RAF[k].n).join(', ')}`:`Этаж ${DG.floor} из ${DFL}`+(dgRec().clears?` · сложность +${Math.round((DG.fm-1)*100)}%`:'');t.classList.add('hidden');void t.offsetWidth;t.classList.remove('hidden');clearTimeout(showTitle._t);showTitle._t=setTimeout(()=>t.classList.add('hidden'),3100)}
 function dgDescend(){if(transitioning)return;transitioning=true;sfx('portal');ui.fade.classList.add('on');
- setTimeout(()=>{const nf=DG.floor+1;if(nf>DFL)gainXP(Math.round((25+Z.i*15)*(1+cycle*.5)*(1+.12*(nf-DFL))));chunks.clear();genDungeon(nf);dgFloorIn();ui.fade.classList.remove('on');transitioning=false},520)}
+ setTimeout(()=>{const nf=DG.floor+1;if(nf>DFL)gainXP(Math.round((60+Z.i*90)*(1+cycle*.5)*(1+.06*(nf-DFL))));chunks.clear();genDungeon(nf);dgFloorIn();ui.fade.classList.remove('on');transitioning=false},520)}
 // back to the overworld exactly as it was left; dead=true skips the fade (death has its own)
 function exitDungeon(){if(!DG)return;const s=DSNAP;Z=s.Z;props=s.props;grid=s.grid;gw=s.gw;gh=s.gh;nodes=s.nodes;enemies=s.enemies;pickups=s.pickups;respawns=s.respawns;cracks=s.cracks;camp=s.camp;boss=s.boss;roadSegs=s.roadSegs;mmBg=s.mmBg;
  DG=null;DSNAP=null;shots=[];texts=[];parts.length=0;fx.length=0;scorch.length=0;spikes.length=0;A.amb0={};chunks.clear();
@@ -755,7 +755,7 @@ function dgUse(o){if(o.t==='chest')dgOpen(o);else if(o.t==='shrine'){if(o.used)r
 function dgGuardDown(e){DG.done=true;const r=DG.end,rec=dgRec(),rift=DG.rift;if(!rift){rec.clears++;rec.best=DFL}
  DG.objs.push({dk:'dgo',t:'chest',x:r.cx-60,y:r.cy+20,tier:2,use:'Открыть сундук'});DG.objs.push({dk:'dgo',t:'exit',x:r.cx+60,y:r.cy,use:'Выйти наружу',act:()=>dgLeave()});
  DG.objs.push({dk:'dgo',t:'down',x:r.cx,y:r.cy-80,use:rift?`Глубже: этаж ${DG.floor+1}`:'Войти в Разлом',act:()=>dgDescend()});
- gainXP(Math.round((60+Z.i*40)*(1+cycle*.5)*(rift?1+.1*DG.floor:1)));
+ gainXP(Math.round((200+Z.i*450)*(1+cycle*.5)*(rift?1+.03*DG.floor:1)));
  const gf=DG.floor;setTimeout(()=>toast(rift?`Страж ${gf}-го этажа повержен · дальше открыт спуск`:`${dgDef().n} пройдено · ${rec.clears}-й раз · за сундуком — вход в Разлом`),900);hook('delve',rift?'rguard':'clear',zoneId);updateObj(true);save()}
 function dgText(){if(DG.done)return DG.rift?`Разлом ${DG.floor} · страж повержен`:'Подземелье пройдено · выход открыт';if(DG.sealed!==null){const n=enemies.filter(e=>!e.dead&&e.dgRoom===DG.sealed).length;return`Комната заперта · волна ${DG.wave}/2 · врагов: ${n}`}
  if(DG.rift)return DG.guard?`Разлом ${DG.floor} · победите: ${DG.guard.d.n}`:`Разлом · этаж ${DG.floor} · `+(DG.floor%5?'найдите спуск':'найдите стража');
@@ -1482,9 +1482,9 @@ const G={
  inPond,roadDist,
 };
 globalThis.AE=G;
-globalThis.__AE={get mods(){return MODS},get scorch(){return scorch},get fx(){return fx},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
+globalThis.__AE={get mods(){return MODS},get scorch(){return scorch},get pickups(){return pickups},get fx(){return fx},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss},
  get gate(){return gate},get dg(){return DG},enterDungeon,exitDungeon,dgDescend,dgLeave,dgUse,collide};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4022').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4023').catch(()=>{})}catch{}
 boot();
 })();

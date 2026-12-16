@@ -316,11 +316,12 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const d0=await p.evaluate(()=>AE.pDmg());
  await p.click('[data-a=sock][data-k="weapon:0"]');await p.waitForTimeout(100);await p.click('[data-a=gemin][data-k="weapon:0:gem_ruby_1"]');await p.waitForTimeout(100);
  const d1=await p.evaluate(()=>({d:AE.pDmg(),n:AE.count('gem_ruby_1')}));
+ const pcost=await p.evaluate(()=>{const D=__AE.mods.find(m=>m.id==='hero').dbg;return D.punchCost(D.S.eq.weapon).gold});
  await p.click('[data-a=punch][data-k=weapon]');await p.waitForTimeout(100);
  const pu=await p.evaluate(()=>({so:__AE.mods.find(m=>m.id==='hero').dbg.S.eq.weapon.so,ess:AE.count('essence'),gold:AE.P.gold}));
  await p.click('[data-a=cut][data-k=gem_ruby_1]');await p.waitForTimeout(100);
  const cu=await p.evaluate(()=>({r1:AE.count('gem_ruby_1'),r2:AE.count('gem_ruby_2')}));
- check(d1.d>d0&&d1.n===3&&pu.so===2&&pu.ess===80&&pu.gold===4700&&cu.r1===0&&cu.r2===1,`gems: a ruby in a socket raises damage, a new socket costs essence and gold, three stones cut into one better ${JSON.stringify({d0,d1,pu,cu})}`);
+ check(d1.d>d0&&d1.n===3&&pu.so===2&&pu.ess===80&&pu.gold===5000-pcost&&cu.r1===0&&cu.r2===1,`gems: a ruby in a socket raises damage, a new socket costs essence and gold, three stones cut into one better ${JSON.stringify({d0,d1,pu,cu})}`);
  const st=await p.evaluate(()=>{const D=__AE.mods.find(m=>m.id==='hero').dbg,S=D.S;S.eq.helm=D.makeItem(3,10,'helm',null,'ash');S.eq.chest=D.makeItem(3,10,'chest',null,'ash');D.calc();const two=D.stats.sets.ash===2&&!D.stats.set4.ash;const dm2=AE.pDmg();
   S.eq.weapon.set=null;S.eq.boots=D.makeItem(3,10,'boots',null,'ash');S.eq.weapon=Object.assign(D.makeItem(3,10,'weapon',null,'ash'),{so:2,g:['gem_ruby_1',null]});D.calc();
   const E=AE.enemies.filter(e=>!e.dead)[0],P=AE.P;E.x=P.x+40;E.y=P.y;AE.hitEnemy(E,10,0,0,false,'swing1');return{two,four:!!D.stats.set4.ash,burn:E.burnT>AE.time,name:S.eq.chest.name}});
@@ -407,6 +408,22 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world').dbg;W.start('thief');__AE.tp(W.ev.e.x-100,W.ev.e.y)});await p.waitForTimeout(150);
  check(wv.fade&&wv.marks>0,`fx: a closed rift collapses, falling stars leave glowing marks ${JSON.stringify(wv)}`);
  check(!errs.length,`fx: no page errors while drawing runes, events, the caravan and the thief${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // economy guard (5.6): in the ash fields an invasion, a contract and a daily task pay within their corridors, counted in kills of the zone (see tests/econ.js)
+ const c=await b.newContext({viewport:{width:393,height:852}});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const r=await p.evaluate(()=>{const P=AE.P,W=__AE.mods.find(m=>m.id==='world').dbg,Q=__AE.mods.find(m=>m.id==='quests').dbg,xpNeed=l=>Math.round(45*l**1.4+25),up=n=>{for(let i=0;i<n;i++)__AE.update(1/60)};
+  P.level=11;P.xp=0;P.hp=P.maxHp=1e7;const tot=()=>{let x=P.xp;for(let l=1;l<P.level;l++)x+=xpNeed(l);return{g:P.gold,x}};
+  const collect=()=>{for(let k=0;k<6;k++){up(30);for(const pk of __AE.pickups.slice()){__AE.tp(pk.x,pk.y);up(4)}}},kill=e=>{__AE.tp(e.x-40,e.y);AE.hitEnemy(e,1e12,0,0,false,'swing1');up(2)};
+  let t0=tot(),n=0;for(const e of AE.enemies.filter(e=>!e.dead&&!e.boss&&!e.elite&&!e.champ).slice(0,20)){if(e.dead)continue;kill(e);n++}collect();let t1=tot();const K={g:(t1.g-t0.g)/n,x:(t1.x-t0.x)/n};
+  for(const e of AE.enemies)if(!e.boss&&!e.dead)e.dead=.001;up(10);const c0=AE.Z.camp;__AE.tp(c0.x+900>AE.WW-200?c0.x-900:c0.x+900,c0.y);
+  t0=tot();W.start('inv');const v=W.ev;let kn=0;__AE.tp(v.x+80,v.y);for(let s=0;s<8&&W.ev;s++){up(12);for(const e of AE.enemies)if(e.wev===v.id&&!e.dead){kill(e);kn++}up(12)}collect();t1=tot();
+  const inv={g:(t1.g-t0.g-kn*K.g)/K.g,x:(t1.x-t0.x-kn*K.x)/K.x};let cg=0,cx=0;for(let i=0;i<40;i++){const rw=Q.rewards('ashfield','kill');cg+=rw.gold;cx+=rw.xp}
+  const dr=Q.dRw(0);const f=v=>+v.toFixed(1);return{K:{g:f(K.g),x:f(K.x)},inv:{g:f(inv.g),x:f(inv.x)},ct:{g:f(cg/40/K.g),x:f(cx/40/K.x)},daily:{g:f(dr.gold/K.g),x:f(dr.xp/K.x)}}});
+ const inR=(v,a,b)=>v>=a&&v<=b;// corridors widened for the noise of a 20-kill sample
+ check(r.K.g>0&&r.K.x>0&&inR(r.inv.g,5,25)&&inR(r.inv.x,5,25)&&inR(r.ct.g,5,22)&&inR(r.ct.x,5,22)&&inR(r.daily.g,7,35)&&inR(r.daily.x,7,35),`economy: an invasion, a contract and a daily task pay within their corridors in kills of the zone ${JSON.stringify(r)}`);
+ check(!errs.length,`economy: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));

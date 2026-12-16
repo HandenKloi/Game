@@ -73,9 +73,9 @@ const gemVal=key=>{const q=parseGem(key);return q?GEM[q.k].v*GRADE[q.g].m:0};
 const gemName=key=>{const q=parseGem(key);return q?`${GRADE[q.g].n} ${GEM[q.k].n}`:''};
 const gemLine=key=>{const q=parseGem(key);if(!q)return'';const a=AF[GEM[q.k].st];return`${a.l} ${a.f(gemVal(key))}`};
 const MAXSO={weapon:2,helm:1,chest:2,boots:1};
-const punchCost=it=>{const n=(it.so|0)+1;return{ess:10*n,gold:150*n}};
+const punchCost=it=>{const n=(it.so|0)+1;return{ess:10*n,gold:Math.round(150*n*(1+it.lv/20))}};
 /* enchanting (5.4): reroll one affix into a choice of two; after the first reroll only that affix can change */
-const enchCost=it=>({ess:4+it.r*3+Math.min(20,it.rc|0)*2,gold:80*(it.r+1)+40*Math.min(20,it.rc|0)});
+const enchCost=it=>({ess:4+it.r*3+Math.min(20,it.rc|0)*2,gold:Math.round((60*(it.r+1)+40*Math.min(20,it.rc|0))*(1+it.lv/20))});
 const rollAf=(a,it)=>[a,+(AF[a].r(it.lv)*(.8+rnd()*.4)*RAR[it.r].m).toFixed(4)];
 function enchRoll(it,i){const others=it.af.filter((_,j)=>j!==i).map(a=>a[0]),pool=SLOT_AF[it.sl].filter(a=>!others.includes(a)),out=[];
  for(let n=0;n<2&&pool.length;n++)out.push(rollAf(pool.splice(rnd()*pool.length|0,1)[0],it));return out}
@@ -141,7 +141,7 @@ function agree(adj,base){const n=base.charAt(0).toLowerCase()+base.slice(1);
 function sockOk(it){const so=Math.min(MAXSO[it.sl]||0,Math.max(0,it.so|0)),g=[];for(let i=0;i<so;i++){const x=Array.isArray(it.g)?it.g[i]:null;g.push(parseGem(x)?x:null)}return{so,g}}
 function sellValue(it){return R((6+it.lv*1.2)*(1+it.r*.9)*(1+(it.up|0)*.3))}
 function essValue(it){return 1+it.r*2+(it.up|0)}
-function upCost(it){const u=(it.up|0)+1;return{ess:3*u*(1+it.r),gold:R(25*u*(1+it.r)*(1+it.lv/30))}}
+function upCost(it){const u=(it.up|0)+1;return{ess:3*u*(1+it.r),gold:R(25*u*(1+it.r)*(1+it.lv/7))}}
 
 /* ---------- drops on the ground: bounce, a beam of the rarity colour, picked up by walking over ---------- */
 function dropItem(it,x,y){const a=rnd()*TAU,v=50+rnd()*80;loot.push({it,x,y,z:8,vz:200,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:0});if(it.r>=3)G.sfx('quest')}
@@ -380,6 +380,6 @@ function css(){const s=document.createElement('style');s.textContent=`
  document.head.appendChild(s)}
 
 // test hooks for the smoke test
-M.dbg={makeItem,gen,dropGem,enchCost,enchRoll,get enchSel(){return enchSel},SETS,GEM,gemKey,parseGem,get sockSel(){return sockSel},give(it){S.bag.push(it)},get S(){return S},calc,get loot(){return loot},champion:makeChampion,learn(id,n=1){S.t[id]=Math.min(TBY[id].max,tr(id)+n);calc()},get stats(){return st()},power};
+M.dbg={makeItem,gen,dropGem,enchCost,enchRoll,upCost,punchCost,respecCost,get enchSel(){return enchSel},SETS,GEM,gemKey,parseGem,get sockSel(){return sockSel},give(it){S.bag.push(it)},get S(){return S},calc,get loot(){return loot},champion:makeChampion,learn(id,n=1){S.t[id]=Math.min(TBY[id].max,tr(id)+n);calc()},get stats(){return st()},power};
 G.register(M);
 })();

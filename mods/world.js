@@ -50,7 +50,8 @@ function spotNear(min,max){const p=P(),c=G.Z.camp;for(let i=0;i<40;i++){const a=
   if(x<140||y<140||x>G.WW-140||y>G.WH-140||hyp(x-c.x,y-c.y)<420||!G.freeSpot(x,y,34))continue;return{x,y}}return null}
 function safeForEvent(){const p=P(),c=G.Z.camp;if(p.dead||G.dungeon||hyp(p.x-c.x,p.y-c.y)<450)return false;return!G.enemies.some(e=>e.boss&&!e.dead&&e.st!=='idle')}
 function gemKeys(g){return Object.keys(G.ITEM).filter(k=>new RegExp(`^gem_[a-z]+_${g}$`).test(k))}
-function reward(x,y,k){const g=R((30+zi()*28)*cyc()*k);for(let i=0;i<6;i++)G.drop('gold',Math.max(1,R(g/6)),x,y);
+// 5.6: gold and xp sized in kills of the zone (invasion ~10, thief ~8)
+function reward(x,y,k){const g=R((40+zi()*28)*cyc()*k);G.gainXP(R((60+zi()*95)*cyc()*k));for(let i=0;i<6;i++)G.drop('gold',Math.max(1,R(g/6)),x,y);
  const gk=gemKeys(rnd()<.2+zi()*.08?2:1);if(gk.length&&rnd()<.5+k*.25)G.drop(pick(gk),1,x,y);
  if(G.ITEM.essence)G.drop('essence',2+(rnd()*3|0)+zi(),x,y);if(rnd()<.4)G.drop('pot',1,x,y);
  G.gainXP(R((40+zi()*30)*cyc()*k));G.burst(x,y,'gold',30,200)}
@@ -60,7 +61,7 @@ function startEvent(){const ks=['inv','star','car','thief'].filter(k=>k!=='inv'|
  if(k==='inv'){ev={k,id:evId,x:s.x,y:s.y,wave:0,t:0,until:G.time+110};G.toast('Нашествие! Рядом открылся разлом');G.sfx('boss')}
  else if(k==='star'){ev={k,id:evId,t:0,until:G.time+22,nt:0,met:[]};G.toast('Звездопад! Берегитесь кругов на земле');G.sfx('portal')}
  else if(k==='car'){ev={k,id:evId,x:s.x,y:s.y,until:G.time+150,sold:{},face:-1,phase:0,moving:false,flash:0,dead:0};G.toast('Рядом остановился караван купца');G.sfx('coin')}
- else{const e=G.spawnEnemy('raider',s.x,s.y,'wthief'+evId);e.thief=1;e.d=Object.assign({},e.d,{n:'Вор-кладовщик',aggro:0,spd:640,s:(e.d.s||1)*.92});e.hp=e.max*=2.2;e.rew*=3;e.elite=true;e._hr=1;e.summoned=true;e.qname='Вор-кладовщик · убегает';e.st='idle';e.wt=G.time+99;
+ else{const e=G.spawnEnemy('raider',s.x,s.y,'wthief'+evId);e.thief=1;e.d=Object.assign({},e.d,{n:'Вор-кладовщик',aggro:0,spd:640,s:(e.d.s||1)*.92});e.hp=e.max*=2.2;e.rew*=2;e.elite=true;e._hr=1;e.summoned=true;e.qname='Вор-кладовщик · убегает';e.st='idle';e.wt=G.time+99;
   ev={k,id:evId,e,until:G.time+24};G.toast('Вор с мешком золота! Догоните его');G.sfx('growl')}
  S.ev[k]=(S.ev[k]|0)+1;return true}
 function endEvent(msg){if(msg)G.toast(msg);ev=null;nextEv=G.time+150+rnd()*120}
@@ -79,8 +80,8 @@ function evUpdate(dt){if(!ev){if(G.time>nextEv&&safeForEvent()){if(!startEvent()
    marks.push({x:m.x,y:m.y,t0:G.time});if(marks.length>8)marks.shift();G.shockwave(m.x,m.y,70);G.burst(m.x,m.y,'violet',18,220);G.burst(m.x,m.y,'gold',10,160);G.shake&&G.shake(4);G.sfx('slam');
    if(!p.dead&&hyp(p.x-m.x,p.y-m.y)<62)G.hurtPlayer(R((14+zi()*9)*(1+G.cycle*.45)),{x:m.x,y:m.y},true);
    for(const e of G.enemies)if(!e.dead&&hyp(e.x-m.x,e.y-m.y)<70+e.r)G.hitEnemy(e,G.pDmg()*1.4,200,Math.atan2(e.y-m.y,e.x-m.x),true,'meteor');
-   if(rnd()<.4)G.drop('gold',R((4+zi()*4)*cyc()),m.x,m.y);if(rnd()<.1){const gk=gemKeys(1);if(gk.length)G.drop(pick(gk),1,m.x,m.y)}if(G.ITEM.essence&&rnd()<.2)G.drop('essence',1,m.x,m.y)}
-  if(t>=ev.until&&!ev.met.length){G.gainXP(R((25+zi()*20)*cyc()));G.emit&&G.emit('onWorldEvent','star');endEvent('Звездопад стих')}}
+   if(rnd()<.28)G.drop('gold',R((4+zi()*4)*cyc()),m.x,m.y);if(rnd()<.1){const gk=gemKeys(1);if(gk.length)G.drop(pick(gk),1,m.x,m.y)}if(G.ITEM.essence&&rnd()<.2)G.drop('essence',1,m.x,m.y)}
+  if(t>=ev.until&&!ev.met.length){G.gainXP(R((60+zi()*80)*cyc()));G.emit&&G.emit('onWorldEvent','star');endEvent('Звездопад стих')}}
  else if(ev.k==='car'){ev.face=p.x>ev.x?1:-1;if(t>ev.until&&hyp(p.x-ev.x,p.y-ev.y)>500)endEvent('Караван ушёл дальше')}
  else if(ev.k==='thief'){const e=ev.e;
   if(e.dead){if(e.hp<=0&&!(G.time>ev.until))G.emit&&G.emit('onWorldEvent','thief');ev=null;nextEv=G.time+150+rnd()*120;return}
@@ -126,7 +127,7 @@ const M={id:'world',name:'Мир: события и спутник',version:1,du
   // from level 4 a pup waits by every camp fire; a hint once, the offer itself is a topic with the camp's main NPC
   if(!S.petAsked&&!S.hint&&p.level>=4&&!G.dungeon){S.hint=1;setTimeout(()=>G.toast('У костра крутится волчонок · спросите о нём в лагере'),2500)}
   petUpdate(dt);if(!G.dungeon)evUpdate(dt)},
- kill(e){if(e.thief&&ev&&ev.k==='thief'&&ev.e===e){reward(e.x,e.y,2.2);G.sfx('quest');G.toast('Вор пойман! Золото рассыпалось');ev=null;nextEv=G.time+150+rnd()*120}},
+ kill(e){if(e.thief&&ev&&ev.k==='thief'&&ev.e===e){reward(e.x,e.y,1);G.sfx('quest');G.toast('Вор пойман! Золото рассыпалось');ev=null;nextEv=G.time+150+rnd()*120}},
  die(){if(ev&&ev.k==='star')ev.met=[]},
  npcChoices(){return P().level>=4&&!S.petAsked?[{label:'Чей это волчонок?',act:offerPet}]:[]},
  interact(cand){if(pet&&!G.dungeon&&hyp(P().x-G.Z.camp.x,P().y-G.Z.camp.y)<320)cand(pet,70,S.petAsked?S.petName:'Волчонок',S.petAsked?petTalk:offerPet,-40);
