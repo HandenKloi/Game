@@ -69,7 +69,7 @@ function evUpdate(dt){if(!ev){if(G.time>nextEv&&safeForEvent()){if(!startEvent()
   if(!live.length&&ev.wave<3&&hyp(p.x-ev.x,p.y-ev.y)<700){ev.wave++;const n=Math.min(6,3+zi())+(ev.wave===3?1:0);
    for(let i=0;i<n;i++){const a=i/n*TAU,e=G.spawnEnemy(pick(zonePool),ev.x+Math.cos(a)*60,ev.y+Math.sin(a)*40,'wev'+ev.id);e.wev=ev.id;e.summoned=true;e._hr=1;e.st='chase';e.cd=.8+rnd();if(ev.wave===3&&i===0){e.hp=e.max*=2.2;e.dmg*=1.25;e.elite=true;e.qname=`${e.d.n||e.type} · предводитель`}}
    G.burst(ev.x,ev.y,'violet',30,220);G.shockwave(ev.x,ev.y,90);if(ev.wave>1)G.toast(`Нашествие · волна ${ev.wave} из 3`)}
-  else if(!live.length&&ev.wave>=3){reward(ev.x,ev.y,1.4);G.sfx('quest');endEvent('Разлом закрыт · награда у края')}
+  else if(!live.length&&ev.wave>=3){reward(ev.x,ev.y,1.4);G.sfx('quest');G.emit&&G.emit('onWorldEvent','inv');endEvent('Разлом закрыт · награда у края')}
   else if(t>ev.until&&!live.length||hyp(p.x-ev.x,p.y-ev.y)>1400){for(const e of live)e.dead=.001;endEvent('Разлом угас')}}
  else if(ev.k==='star'){
   if(t<ev.until&&(ev.nt-=dt)<=0){ev.nt=.55+rnd()*.3;const a=rnd()*TAU,r=40+rnd()*300;let x=p.x+Math.cos(a)*r,y=p.y+Math.sin(a)*r;x=Math.max(60,Math.min(G.WW-60,x));y=Math.max(60,Math.min(G.WH-60,y));ev.met.push({x,y,t:0,T:1.15})}
@@ -78,10 +78,10 @@ function evUpdate(dt){if(!ev){if(G.time>nextEv&&safeForEvent()){if(!startEvent()
    if(!p.dead&&hyp(p.x-m.x,p.y-m.y)<62)G.hurtPlayer(R((14+zi()*9)*(1+G.cycle*.45)),{x:m.x,y:m.y},true);
    for(const e of G.enemies)if(!e.dead&&hyp(e.x-m.x,e.y-m.y)<70+e.r)G.hitEnemy(e,G.pDmg()*1.4,200,Math.atan2(e.y-m.y,e.x-m.x),true,'meteor');
    if(rnd()<.4)G.drop('gold',R((4+zi()*4)*cyc()),m.x,m.y);if(rnd()<.1){const gk=gemKeys(1);if(gk.length)G.drop(pick(gk),1,m.x,m.y)}if(G.ITEM.essence&&rnd()<.2)G.drop('essence',1,m.x,m.y)}
-  if(t>=ev.until&&!ev.met.length){G.gainXP(R((25+zi()*20)*cyc()));endEvent('Звездопад стих')}}
+  if(t>=ev.until&&!ev.met.length){G.gainXP(R((25+zi()*20)*cyc()));G.emit&&G.emit('onWorldEvent','star');endEvent('Звездопад стих')}}
  else if(ev.k==='car'){ev.face=p.x>ev.x?1:-1;if(t>ev.until&&hyp(p.x-ev.x,p.y-ev.y)>500)endEvent('Караван ушёл дальше')}
  else if(ev.k==='thief'){const e=ev.e;
-  if(e.dead){ev=null;nextEv=G.time+150+rnd()*120;return}
+  if(e.dead){if(e.hp<=0&&!(G.time>ev.until))G.emit&&G.emit('onWorldEvent','thief');ev=null;nextEv=G.time+150+rnd()*120;return}
   // keep the core AI idle and steer the walk target away from the heroine
   e.st='idle';e.wt=t+9;const dx=e.x-p.x,dy=e.y-p.y,d=hyp(dx,dy)||1;let fx=e.x+dx/d*220,fy=e.y+dy/d*220;
   if(fx<120||fx>G.WW-120||fy<120||fy>G.WH-120){fx=e.x-dy/d*220;fy=e.y+dx/d*220}e.wx=Math.max(100,Math.min(G.WW-100,fx));e.wy=Math.max(100,Math.min(G.WH-100,fy));
@@ -95,7 +95,7 @@ function carTrade(){const z=zi(),c=ev,o=[];
  o.push({id:'pot',label:'Связка зелий (до 5) · 60 з',cost:60,give:()=>{P().pot=5},dis:()=>P().pot>=5});
  if(G.ITEM.map)o.push({id:'map',label:'Карта сокровищ · 90 з',cost:90,give:()=>G.give('map',1)});
  G.dialog('Купец Сайм',`«Караван идёт через все пять земель, и у меня всегда есть то, чего нет у Миры. Каждая вещь — по одной, пока я здесь.» У вас ${P().gold} золота.`,
-  o.map(x=>({label:c.sold[x.id]?`${x.label.split(' · ')[0]} · продано`:x.label,disabled:!!c.sold[x.id]||P().gold<x.cost||(x.dis&&x.dis()),keep:true,act:()=>{if(c.sold[x.id]||!G.take('gold',x.cost))return;c.sold[x.id]=1;x.give();G.sfx('coin');G.save();carTrade()}})),'Уйти')}
+  o.map(x=>({label:c.sold[x.id]?`${x.label.split(' · ')[0]} · продано`:x.label,disabled:!!c.sold[x.id]||P().gold<x.cost||(x.dis&&x.dis()),keep:true,act:()=>{if(c.sold[x.id]||!G.take('gold',x.cost))return;if(!Object.keys(c.sold).length&&G.emit)G.emit('onWorldEvent','car');c.sold[x.id]=1;x.give();G.sfx('coin');G.save();carTrade()}})),'Уйти')}
 
 /* ---------- drawing ---------- */
 function drawRift(c,x,y){const t=G.time,Y=y*ISO;c.save();c.translate(x,Y-46);

@@ -102,6 +102,9 @@ declare namespace AE {
     delve?(event: 'floor' | 'clear' | 'rguard' | 'exit', arg: number | ZoneId): void;
     /** A dungeon chest opened; tier 0 room, 1 arena, 2 guardian. */
     chest?(chest: Point & { tier: number }): void;
+    /** Signals from other mods sent with `G.emit('onName', ...)`; the world mod sends `onWorldEvent('inv' | 'star' | 'thief' | 'car')` when an event is won. */
+    onWorldEvent?(kind: 'inv' | 'star' | 'thief' | 'car'): void;
+    [signal: `on${string}`]: ((...args: any[]) => void) | undefined;
     /** Below ground world hooks (zone, update, draw, interact, minimap...) are skipped unless the mod opts in: true for all, or a list of hook names. */
     dungeon?: true | string[];
     filters?: Partial<{
@@ -203,6 +206,8 @@ declare namespace AE {
     setRune(k: 's1' | 's2' | 's3', i: number): boolean;
     /** Sets an enemy alight for 3 s: half of dps every 0.5 s. */
     ignite(e: any, dps: number): void;
+    /** Calls the hook `n` on every mod that has it. Only names that start with "on" and a capital letter, so a mod can't fire core hooks. */
+    emit(n: `on${string}`, ...args: any[]): void;
     /** Draws a wolf with the core art; see API.md for the fields. */
     drawWolf(o: any): void;
 

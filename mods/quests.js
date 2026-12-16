@@ -77,7 +77,7 @@ const DELIV={mistwood:'Тавин принимает груз и довольн�
  ashfield:'Вейл кивает, не отводя глаз от горизонта. — Вовремя. Огонь держится, пока держимся мы. Награду заберёшь у доски.'};
 
 /* ---------- state ---------- */
-const fresh=()=>({v:1,uid:1,act:[],boards:{},story:{mistwood:{s:0},stonevale:{s:0},ashfield:{s:0}},gift:{},stats:{done:0,elite:0,found:0,gold:0}});
+const fresh=()=>({v:1,uid:1,daily:null,act:[],boards:{},story:{mistwood:{s:0},stonevale:{s:0},ashfield:{s:0}},gift:{},stats:{done:0,elite:0,found:0,gold:0}});
 let S=fresh();
 // runtime (not saved)
 const R={board:null,npc:null,obj:[],spots:[],note:'',armed:0,flash:null,topEl:null,topY:0,topT:-9};
@@ -98,6 +98,46 @@ const rwList=rw=>{const o=[`<span><b>+${rw.gold}</b> золота</span>`,`<span
 const okItem=k=>k==='herb'||k==='wood'||k==='ore'||!!G.ITEM[k];
 function flash(a,b){R.flash={a,b,t0:G.time,until:G.time+3}}
 const prog=c=>c.t==='deliver'?Math.min(c.n,G.count(c.k)):c.c;
+
+/* ---------- daily tasks (5.4): three a day, picked from the local date, the same all day ---------- */
+const DTK={
+ kill:{l:'Охота',n:[30,45],g:()=>`Сразить врагов`},
+ champ:{l:'Сильный враг',n:[2,3],g:()=>`Победить чемпионов или элиту`},
+ gather:{l:'Сбор',n:[8,14],g:()=>`Собрать травы, дерево или руду`},
+ perfect:{l:'Ловкость',n:[4,7],g:()=>`Идеальных уклонов`},
+ skill:{l:'Мастерство',n:[25,40],g:()=>`Применить навыки`},
+ floor:{l:'Глубины',n:[3,5],lv:6,g:()=>`Спуститься на этажи подземелий`},
+ chest:{l:'Клады',n:[2,3],lv:6,g:()=>`Открыть сундуки подземелий`},
+ event:{l:'Странник',n:[1,2],lv:4,g:()=>`Завершить события в мире`},
+ contract:{l:'Наёмник',n:[1,2],g:()=>`Сдать контракты с доски`}};
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+function dayHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function dRw(i){const lv=G.P.level,m=1+G.cycle*.5;return{gold:Math.round((45+lv*14)*m*(1+i*.15)),xp:Math.round((30+lv*lv*1.1)*m*(1+i*.15))}}
+function daily(){const key=dayKey();if(S.daily&&S.daily.d===key)return S.daily;
+ const r=G.rng(dayHash(key)),lv=G.P.level,pool=Object.keys(DTK).filter(k=>!DTK[k].lv||lv>=DTK[k].lv),t=[];
+ for(let i=0;i<3&&pool.length;i++){const k=pool.splice(r()*pool.length|0,1)[0],[a,b]=DTK[k].n;t.push({k,n:a+Math.round(r()*(b-a)),c:0,done:0,cl:0,rw:dRw(i)})}
+ S.daily={d:key,t,b:0};return S.daily}
+function dTick(k,n=1){const D=daily();for(const q of D.t){if(q.k!==k||q.done)continue;q.c=Math.min(q.n,q.c+n);
+  if(q.c>=q.n){q.done=1;G.toast(`Поручение дня выполнено: ${DTK[k].l} · награда в журнале`);G.sfx('quest');flash('Поручение дня',`${DTK[k].l} · выполнено`)}
+  else if(q.n<=8||q.c%5===0)flash('Поручение дня',`${DTK[k].l} ${q.c}/${q.n}`);G.save()}}
+function dClaim(i){const D=daily(),q=D.t[i];if(!q||!q.done||q.cl)return;q.cl=1;G.give('gold',q.rw.gold,true);G.gainXP(q.rw.xp);S.stats.gold+=q.rw.gold;
+ G.addText(G.P.x,G.P.y-64,`+${q.rw.gold} золота`,'#ffd36a',15);G.sfx('coin');R.dnote=`${DTK[q.k].l}: +${q.rw.gold} золота · +${q.rw.xp} опыта`;G.save()}
+function dBonus(){const D=daily();if(D.b||!D.t.length||!D.t.every(q=>q.cl))return;D.b=1;const parts=[];
+ if(G.ITEM.essence){G.give('essence',8,true);parts.push('эссенция ×8')}
+ const gems=['ruby','sapph','emer','ame'].map(k=>`gem_${k}_${G.Z&&G.Z.i>=2?2:1}`).filter(k=>G.ITEM[k]);if(gems.length){const g=pick(gems);G.give(g,1,true);parts.push(G.itemName(g).toLowerCase())}
+ const room=Math.max(0,5-G.P.pot);if(room){G.give('pot',Math.min(2,room),true);parts.push('зелья')}else{G.give('gold',30,true);parts.push('30 золота')}
+ G.sfx('quest');G.toast('Все поручения дня выполнены');R.dnote=`Сундук дня: ${parts.join(' · ')}`;G.save()}
+function dailyHTML(){const D=daily(),now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),left=Math.max(0,mid-now),hh=left/36e5|0,mm=(left%36e5)/6e4|0;
+ let h=`<div class="qs-sec" style="margin-top:4px">Поручения дня<span style="float:right;text-transform:none;letter-spacing:0;font-weight:500">новые через ${hh} ч ${mm} мин</span></div>`;
+ if(R.dnote)h+=`<div class="qs-note">${R.dnote}</div>`;
+ D.t.forEach((q,i)=>{const T=DTK[q.k],pct=Math.round(q.c/q.n*100);
+  h+=`<div class="qs-card${q.done?' qs-ok':''}" style="--qc:#7fc8e0"><div class="qs-top"><span class="qs-tag">${T.l}</span>${q.cl?'<span class="qs-zone">награда получена</span>':''}</div><div class="qs-goal">${T.g(q.n)} · ${q.c}/${q.n}</div>`;
+  if(!q.done)h+=`<div class="qs-bar"><b style="width:${pct}%"></b></div>`;
+  h+=`<div class="qs-rw"><span><b>+${q.rw.gold}</b> золота</span><span><b>+${q.rw.xp}</b> опыта</span></div>`;
+  if(q.done&&!q.cl)h+=`<div class="qs-btns"><button class="qs-btn" data-qa="dclaim" data-id="${i}">Забрать награду</button></div>`;h+='</div>'});
+ const all=D.t.length&&D.t.every(q=>q.cl);
+ h+=`<div class="qs-st${D.b?' qs-ok':''}"><b>Сундук дня</b><small>${D.b?'Получен. Возвращайтесь завтра.':'За все три поручения: эссенция, самоцвет и зелья.'}</small>${all&&!D.b?'<div class="qs-btns"><button class="qs-btn" data-qa="dbonus">Открыть сундук дня</button></div>':''}</div>`;
+ return h}
 
 /* ---------- contracts ---------- */
 function rewards(z,t){const m=mult(z),B={kill:[28,40],gather:[22,30],elite:[65,90],deliver:[30,36],search:[40,55]}[t],j=()=>.88+Math.random()*.24;
@@ -127,7 +167,7 @@ function turnIn(id){const i=S.act.findIndex(c=>c.id===id);if(i<0)return;const c=
  const rw=c.rw,P=G.P;let gold=rw.gold,parts=[];
  if(rw.pot){const room=Math.max(0,5-P.pot),n=Math.min(room,rw.pot);if(n)G.give('pot',n,true);if(rw.pot>n)gold+=(rw.pot-n)*15;if(n)parts.push(`${n} ${plural(n,['зелье','зелья','зелий'])}`)}
  for(const[k,n]of rw.items||[]){if(okItem(k)){G.give(k,n,true);parts.push(`${G.itemName(k).toLowerCase()} ×${n}`)}else gold+=n*10}
- G.give('gold',gold,true);G.gainXP(rw.xp);S.stats.done++;S.stats.gold+=gold;
+ G.give('gold',gold,true);G.gainXP(rw.xp);S.stats.done++;S.stats.gold+=gold;dTick('contract');
  G.addText(P.x,P.y-64,`+${gold} золота`,'#ffd36a',15);G.burst(R.board.x,R.board.y,'gold',16,140);G.sfx('coin');G.sfx('quest');
  R.note=`«${c.title}» сдан: +${gold} золота · +${rw.xp} опыта${parts.length?' · '+parts.join(' · '):''}`;
  refill(c.z);G.save()}
@@ -305,7 +345,7 @@ function boardHTML(){const z=G.zoneId,b=board(z);let h=`<div class="qs-head">${Z
 function openBoard(){R.note='';R.armed=0;board(G.zoneId).seen=1;
  G.openPanel({title:'Доска заданий',html:boardHTML,click(b){const a=b.dataset.qa,id=+b.dataset.id;if(!a)return false;
   if(a!=='drop')R.armed=0;if(a==='take')take(id);else if(a==='turn')turnIn(id);else if(a==='drop'){if(R.armed===id){R.armed=0;abandon(id)}else R.armed=id}}})}
-function journalHTML(){let h=`<div class="qs-sec" style="margin-top:4px">Контракты · ${S.act.length}/3</div>`;
+function journalHTML(){let h=dailyHTML()+`<div class="qs-sec">Контракты · ${S.act.length}/3</div>`;
  h+=S.act.length?S.act.map(c=>card(c,'journal')).join(''):`<div class="qs-empty">Нет взятых контрактов. Загляните к доске заданий у лагеря.</div>`;
  h+=`<div class="qs-sec">Истории</div>`;
  for(const z of['mistwood','stonevale','ashfield']){const st=S.story[z]||{s:0};let t,s;
@@ -321,8 +361,9 @@ function journalHTML(){let h=`<div class="qs-sec" style="margin-top:4px">Кон�
 
 /* ---------- mod ---------- */
 const M={id:'quests',name:'Задания',version:1,
+ dbg:{daily,dTick,dClaim,dBonus,dayKey,DTK,get S(){return S}},
  init(){try{const el=document.createElement('style');el.textContent=CSS;document.head.appendChild(el)}catch{}
-  G.addTab({id:'quests',label:'Журнал',html:journalHTML,click(){return false}})},
+  G.addTab({id:'quests',label:'Журнал',html:journalHTML,click(b){const a=b.dataset.qa;if(a==='dclaim')dClaim(+b.dataset.id);else if(a==='dbonus')dBonus();else return false}})},
  load(d){if(!d||typeof d!=='object'||d.v!==1)return;const f=fresh();
   f.uid=Math.max(1,d.uid|0);f.gift=d.gift&&typeof d.gift==='object'?{hp:!!d.gift.hp,dmg:!!d.gift.dmg,crit:!!d.gift.crit}:{};
   if(d.stats)for(const k in f.stats)f.stats[k]=Math.max(0,d.stats[k]|0);
@@ -330,6 +371,7 @@ const M={id:'quests',name:'Задания',version:1,
   if(Array.isArray(d.act))f.act=d.act.filter(okC).slice(0,3).map(c=>Object.assign(c,{n:Math.max(1,c.n|0),c:Math.max(0,c.c|0),done:c.done?1:0}));
   if(d.boards&&typeof d.boards==='object')for(const z in TPL){const b=d.boards[z];if(b&&Array.isArray(b.offers))f.boards[z]={offers:b.offers.filter(okC).slice(0,3),recent:Array.isArray(b.recent)?b.recent.slice(0,4):[],cy:b.cy|0,seen:b.seen?1:0}}
   if(d.story)for(const z in f.story){const s=d.story[z];if(s&&typeof s==='object')f.story[z]={s:Math.max(0,Math.min(3,s.s|0)),greed:s.greed?1:0,f:s.f|0,end:typeof s.end==='string'?s.end:undefined}}
+  const dd=d.daily;if(dd&&typeof dd==='object'&&typeof dd.d==='string'&&Array.isArray(dd.t))f.daily={d:dd.d.slice(0,12),b:dd.b?1:0,t:dd.t.filter(q=>q&&DTK[q.k]&&q.rw).slice(0,3).map(q=>({k:q.k,n:Math.max(1,q.n|0),c:Math.max(0,q.c|0),done:q.done?1:0,cl:q.cl?1:0,rw:{gold:Math.max(0,q.rw.gold|0),xp:Math.max(0,q.rw.xp|0)}}))};
   for(const c of f.act)if(c.id>=f.uid)f.uid=c.id+1;for(const z in f.boards)for(const c of f.boards[z].offers)if(c.id>=f.uid)f.uid=c.id+1;
   S=f},
  save(){return S},
@@ -381,14 +423,16 @@ const M={id:'quests',name:'Задания',version:1,
   for(const e of G.enemies)if(e.elite&&!e.dead)dot(e.x,e.y,4+p*1.2,e.qstory?'#c99cf0':'#ff6a4a',true);
   for(const s of R.spots){if(s.c.done)continue;const c=s.c;if(Math.hypot(P.x-c.x,P.y-c.y)<380)dot(c.x,c.y,3+p*1.5,'#ffe08a',true);
    else{dot(c.ax,c.ay,9+p*3,`rgba(232,194,122,${.12+p*.14})`,true);dot(c.ax,c.ay,2.4,'rgba(232,194,122,.9)',true)}}},
- kill(e){const z=G.zoneId;
+ kill(e){const z=G.zoneId;dTick('kill');if(e.champ||e.elite||e.boss)dTick('champ');
   if(e.qstory==='stonevale'&&S.story.stonevale.s===1){S.story.stonevale.s=2;G.toast('Седьмой затих · вернитесь к Брокку');flash('Седьмой','повержен, вернитесь к Брокку');G.save()}
   for(const c of S.act){if(c.done||c.z!==z)continue;
    if(c.t==='elite'&&e.qid===c.id){c.c=1;complete(c)}
    else if(c.t==='kill'&&e.type===c.k){c.c=Math.min(c.n,c.c+1);if(c.c>=c.n)complete(c);else{flash(c.title,`${NPL[c.k]} ${c.c}/${c.n}`);G.save()}}}},
- collect(kind,n){const z=G.zoneId;for(const c of S.act){if(c.done||c.z!==z||c.k!==kind)continue;
+ collect(kind,n){const z=G.zoneId;if(kind==='herb'||kind==='wood'||kind==='ore')dTick('gather',n);for(const c of S.act){if(c.done||c.z!==z||c.k!==kind)continue;
   if(c.t==='gather'){c.c=Math.min(c.n,c.c+n);if(c.c>=c.n)complete(c);else{flash(c.title,`${G.itemName(kind)} ${c.c}/${c.n}`);G.save()}}
   else if(c.t==='deliver'){const h=G.count(kind);flash(c.title,h>=c.n?`груз собран, отнесите ${DAT[z]}`:`${G.itemName(kind)} ${h}/${c.n}`)}}},
+ perfect(){dTick('perfect')},skill(){dTick('skill')},chest(){dTick('chest')},onWorldEvent(){dTick('event')},
+ delve(ev){if(ev==='floor')dTick('floor')},
  npcChoices(z){const out=[],Z=G.Z;
   for(const c of S.act){if(c.t!=='deliver'||c.done||c.z!==z)continue;const h=G.count(c.k);
    out.push({label:`Передать: ${G.itemName(c.k).toLowerCase()} ${Math.min(h,c.n)}/${c.n}`,disabled:h<c.n,act(){if(!G.take(c.k,c.n))return;c.c=c.n;complete(c);G.dialog(Z.npc.name,DELIV[z]||'Спасибо. Награда — у доски.')}})}

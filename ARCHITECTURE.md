@@ -329,6 +329,12 @@ All in `mods/hero.js`.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
 
+## Enchanting and daily tasks (5.4.0)
+
+- **Mod bus.** `G.emit(name, ...args)` calls the hook `name` on every mod that has it. It accepts only names that start with `on` and a capital letter, so a mod can't fire core hooks such as `update`. The world mod sends `onWorldEvent(kind)` when an event is won: an invasion closed, a starfall over, the thief caught, the first purchase from a caravan.
+- **Enchanting (hero mod).** An equipped item with affixes can reroll one affix. `enchRoll` draws two candidates from the slot's affix pool, minus the stats on the item's other affixes, and they are stored as `it.eo={i,o}` until the player picks one or keeps the old affix. The first reroll locks the item to that affix (`it.ek`). `it.rc` counts rerolls and raises the cost (`enchCost`). The load sanitiser (`okE`) checks all three fields.
+- **Daily tasks (quests mod).** `S.daily={d,t,b}`. `d` is the local date key. `t` holds three tasks drawn with a seeded `G.rng` from the date, so the set is the same all day; floors, chests and events need levels 6, 6 and 4. Progress comes from the existing hooks `kill`, `collect`, `perfect`, `skill`, `chest`, `delve('floor')`, contract turn-ins and `onWorldEvent`. Rewards are claimed in the journal tab, whose `click` now handles `dclaim` and `dbonus`. `b` marks the day chest.
+
 ## World events and the companion: the world mod (5.3.0)
 `mods/world.js` (id `world`; `dungeon:['update','draw','interact']`).
 - **Companion.** A wolf `pet`, drawn by the core's `drawWolf` (exported in 5.3). `S.pet` is 0 (not met), 1 (follows) or 2 (waits by the fire). From level 4 it sits by the camp fire. It is offered through the camp NPC's `npcChoices` («Чей это волчонок?») or by walking up to it, never as a popup. A one-time toast hints at it.

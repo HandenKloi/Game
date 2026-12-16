@@ -83,6 +83,7 @@ Add `/// <reference path="./ae.d.ts" />` at the top of a mod and, if you like, `
 | `skill(key)` | a skill fired (`'s1'`, `'s2'`, `'s3'`) |
 | `delve(event, arg)` | dungeon events: `'floor'` (floor number), `'clear'`, `'rguard'` (a Rift guardian, every fifth floor past the third) and `'exit'` (zone id) |
 | `chest(o)` | a dungeon chest opened: `{x, y, tier}` (0 room, 1 arena, 2 guardian) |
+| `onName(...)` | any hook whose name starts with `on` and a capital letter is a signal from another mod, sent with `G.emit('onName', ...)`. The world mod sends `onWorldEvent(kind)` (`'inv' 'star' 'thief' 'car'`) when an event is won (5.4) |
 | `filters: {name: (value)=>value}` | stat pipelines: `maxHp`, `dmg`, `armor` (0–0.75 reduction), `speed` (multiplier, base 1), `crit` (chance, base .1), `gold` (per-pickup amount), `xp` (per-gain amount), `ambient` (light-map ambient hex colour), `critMul` (base 1.8), `dmgVs(v, enemy, src)` (damage against one enemy), `taken(v, src)` (damage the player takes, after armor), `lethal(0)` (return hp > 0 to survive a killing blow; the first mod that does wins), `cd(v, key)` (cooldown multiplier, clamped 0.3–2), `stRegen` and `regen` (multipliers of stamina and out-of-combat health regen) |
 
 ### Dungeons and your mod
@@ -170,4 +171,5 @@ The game must show zero console errors.
 - `G.dungeon.rift` is true below the third floor. `G.dungeon.aff` lists the floor's affix keys: `swift stone fury horde traps greed`. `G.dgs[zone].deep` is the record depth.
 - `G.RUNES[k]` is the list of forms of skill `k` (`s1`, `s2`, `s3`): `{n, d, lvl?}`. `G.runeOf(k)` returns the worn index (0 while the chosen one is locked). `G.setRune(k, i)` returns false for a rune above the hero's level.
 - `G.ignite(e, dps)` sets an enemy alight for 3 s: half of `dps` every 0.5 s, shown with flames (5.2).
+- `G.emit(name, ...args)` sends a signal to every mod that has the hook `name` (5.4). Only names like `onSomething` pass, so core hooks can't be fired this way.
 - `G.drawWolf(o)` draws a wolf with the core art (5.3). `o` needs `x y face phase moving st t windT flash dead boss` and `d:{s, fur, dark, eye}`.

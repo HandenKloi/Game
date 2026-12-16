@@ -74,6 +74,13 @@ const gemName=key=>{const q=parseGem(key);return q?`${GRADE[q.g].n} ${GEM[q.k].n
 const gemLine=key=>{const q=parseGem(key);if(!q)return'';const a=AF[GEM[q.k].st];return`${a.l} ${a.f(gemVal(key))}`};
 const MAXSO={weapon:2,helm:1,chest:2,boots:1};
 const punchCost=it=>{const n=(it.so|0)+1;return{ess:10*n,gold:150*n}};
+/* enchanting (5.4): reroll one affix into a choice of two; after the first reroll only that affix can change */
+const enchCost=it=>({ess:4+it.r*3+Math.min(20,it.rc|0)*2,gold:80*(it.r+1)+40*Math.min(20,it.rc|0)});
+const rollAf=(a,it)=>[a,+(AF[a].r(it.lv)*(.8+rnd()*.4)*RAR[it.r].m).toFixed(4)];
+function enchRoll(it,i){const others=it.af.filter((_,j)=>j!==i).map(a=>a[0]),pool=SLOT_AF[it.sl].filter(a=>!others.includes(a)),out=[];
+ for(let n=0;n<2&&pool.length;n++)out.push(rollAf(pool.splice(rnd()*pool.length|0,1)[0],it));return out}
+const enchOk=(it,af)=>{const o={rc:Math.max(0,Math.min(999,it.rc|0)),ek:Number.isInteger(it.ek)&&it.ek>=0&&it.ek<af.length?it.ek:null,eo:null};
+ if(o.ek!=null&&it.eo&&it.eo.i===o.ek&&Array.isArray(it.eo.o)){const op=it.eo.o.filter(a=>Array.isArray(a)&&AF[a[0]]&&isFinite(a[1])).slice(0,2).map(a=>[a[0],+a[1]]);if(op.length)o.eo={i:o.ek,o:op}}return o};
 /* sets (5.2): four pieces each, a bonus for two and an effect for all four */
 const SETC='#4fe0a0';
 const SETS={
@@ -84,7 +91,7 @@ const SETK=Object.keys(SETS);
 
 /* ---------- state ---------- */
 const S={t:{},eq:{weapon:null,helm:null,chest:null,boots:null},bag:[],uid:1,seen:1};
-let ST=null,cat='gear',brTab=0,sel=null,sockSel=null,trackT=0,novaT=-99,loot=[],blasts=[],lastStand=-999,phoenixT=-999,galeT=-999,lastLv=0,dawnT=-9;
+let ST=null,cat='gear',brTab=0,sel=null,sockSel=null,enchSel=null,trackT=0,novaT=-99,loot=[],blasts=[],lastStand=-999,phoenixT=-999,galeT=-999,lastLv=0,dawnT=-9;
 
 const tr=id=>S.t[id]|0;
 const spent=()=>{let n=0;for(const k in S.t)n+=S.t[k]|0;return n};
@@ -173,8 +180,9 @@ const M={id:'hero',name:'Герой: таланты и снаряжение',ver
  load(d){if(!d||typeof d!=='object')return;
   if(d.t&&typeof d.t==='object')for(const k in d.t)if(TBY[k])S.t[k]=Math.max(0,Math.min(TBY[k].max,d.t[k]|0));
   const ok=it=>it&&SLOTS[it.sl]&&RAR[it.r|0]&&Array.isArray(it.af)?{id:it.id|0,sl:it.sl,r:Math.min(4,it.r|0),lv:Math.max(1,it.lv|0),af:it.af.filter(a=>Array.isArray(a)&&AF[a[0]]&&isFinite(a[1])).map(a=>[a[0],+a[1]]),up:Math.min(MAXUP,Math.max(0,it.up|0)),name:String(it.name||'Вещь').slice(0,40),leg:LEG[it.leg]?it.leg:null,...sockOk(it),set:SETS[it.set]?it.set:null}:null;
-  if(d.eq)for(const sl in SLOTS){const it=ok(d.eq[sl]);if(it&&it.sl===sl)S.eq[sl]=it}
-  if(Array.isArray(d.bag))S.bag=d.bag.map(ok).filter(Boolean).slice(0,BAG);
+const okE=it=>{const o=ok(it);if(o)Object.assign(o,enchOk(it,o.af));return o};
+  if(d.eq)for(const sl in SLOTS){const it=okE(d.eq[sl]);if(it&&it.sl===sl)S.eq[sl]=it}
+  if(Array.isArray(d.bag))S.bag=d.bag.map(okE).filter(Boolean).slice(0,BAG);
   S.uid=Math.max(d.uid|0,1,...S.bag.map(i=>i.id+1),...Object.values(S.eq).filter(Boolean).map(i=>i.id+1));S.seen=d.seen===0?0:1;
   // trim talents if the save holds more points than the level allows
   while(spent()>total()){const t=TAL.slice().reverse().find(t=>tr(t.id)>0);if(!t)break;S.t[t.id]--}
@@ -276,9 +284,18 @@ function ownedGems(){const out=[];for(const k of GEMK)for(let g=3;g>=1;g--){cons
 function sockHTML(it,where){const so=it.so|0;if(where!=='eq')return so?`<small class="hr-sock-n">Гнёзд: ${so}${it.g.some(Boolean)?' · '+it.g.filter(Boolean).map(gemName).join(', '):''}</small>`:'';
  let h='<div class="hr-so">';for(let i=0;i<so;i++){const gk=it.g[i],id=`${it.sl}:${i}`;h+=gk?`<button data-a="unsock" data-k="${id}" class="hr-gem" style="--gc:${GEM[parseGem(gk).k].c}" title="Вынуть"><i>◆</i><span>${gemName(gk)}<em>${gemLine(gk)}</em></span></button>`:`<button data-a="sock" data-k="${id}" class="hr-gem empty${sockSel===id?' on':''}"><i>◇</i><span>Пустое гнездо</span></button>`}
  if(so<MAXSO[it.sl]){const c=punchCost(it),ok=G.count('essence')>=c.ess&&P().gold>=c.gold;h+=`<button data-a="punch" data-k="${it.sl}" class="hr-gem punch" ${ok?'':'disabled'}><span>Пробить гнездо<em>${c.ess} эсс · ${c.gold} з</em></span></button>`}
+ if(it.af.length)h+=`<button data-a="ench" data-k="${it.sl}" class="hr-gem punch ench${enchSel===it.sl||it.eo?' on':''}"><span>✦ Перековать${it.eo?'<em>ждёт выбора</em>':`<em>${it.ek!=null?'свойство ✦':'одно свойство'}</em>`}</span></button>`;
  h+='</div>';
+ if(enchSel===it.sl||it.eo)h+=enchHTML(it);
  if(sockSel&&sockSel.startsWith(it.sl+':')){const og=ownedGems();h+=og.length?`<div class="hr-gems">${og.map(([key,n])=>`<button data-a="gemin" data-k="${sockSel}:${key}" style="--gc:${GEM[parseGem(key).k].c}"><i>◆</i><span>${gemName(key)} ×${n}<em>${gemLine(key)}</em></span></button>`).join('')}</div>`:`<div class="hr-note">Самоцветов нет. Их оставляют боссы, чемпионы и сундуки подземелий.</div>`}
  return h}
+function enchHTML(it){const k=1+.08*(it.up|0),line=a=>`${AF[a[0]].l} ${AF[a[0]].f(a[1]*k)}`;
+ if(it.eo){const cur=it.af[it.eo.i];return`<div class="hr-ench"><div class="hr-note">Кузнец перековал свойство. Выберите, что оставить:</div><div class="hr-gems">`+
+  `<button data-a="enp" data-k="${it.sl}:0" class="hr-gem"><i>↺</i><span>Оставить как было<em>${line(cur)}</em></span></button>`+
+  it.eo.o.map((a,n)=>`<button data-a="enp" data-k="${it.sl}:${n+1}" class="hr-gem new"><i>✦</i><span>${AF[a[0]].l}<em>${AF[a[0]].f(a[1]*k)}</em></span></button>`).join('')+'</div></div>'}
+ const c=enchCost(it),can=G.count('essence')>=c.ess&&P().gold>=c.gold;
+ return`<div class="hr-ench"><div class="hr-note">Кузнец перекуёт одно свойство и предложит два варианта на выбор. Старое можно оставить. После первой перековки меняется только это свойство. Цена: ${c.ess} эсс · ${c.gold} з.</div><div class="hr-gems">`+
+  it.af.map((a,i)=>{const lock=it.ek!=null&&it.ek!==i;return`<button data-a="enr" data-k="${it.sl}:${i}" class="hr-gem${it.ek===i?' on':''}" ${lock||!can?'disabled':''}><i>${it.ek===i?'✦':'↻'}</i><span>${AF[a[0]].l}<em>${AF[a[0]].f(a[1]*k)}</em></span></button>`}).join('')+'</div></div>'}
 function gemsHTML(){const og=ownedGems();if(!og.length)return'';let h=`<div class="hr-h">Самоцветы</div>`;
  for(const[key,n]of og){const q=parseGem(key),c=50*q.g,can=q.g<3&&n>=3&&P().gold>=c;h+=`<div class="hr-gemrow" style="--gc:${GEM[q.k].c}"><i>◆</i><div><b>${gemName(key)} ×${n}</b><small>${gemLine(key)}</small></div>${q.g<3?`<button data-a="cut" data-k="${key}" ${can?'':'disabled'}>3 → 1<small>${c} з</small></button>`:''}</div>`}
  return h+`<div class="hr-note">Три одинаковых камня огранщик превращает в один ступенью выше. Нажмите пустое гнездо у надетой вещи, чтобы вставить камень, и занятое — чтобы вынуть.</div>`}
@@ -311,8 +328,13 @@ function heroHTML(){S.seen=1;const pts=free();
  return h}
 const respecCost=()=>20+P().level*15;
 function heroClick(b){const a=b.dataset.a,k=b.dataset.k,p=P();
- if(a==='cat'){cat=k;sockSel=null;return}
- if(a==='sock'){sockSel=sockSel===k?null:k;return}
+ if(a==='cat'){cat=k;sockSel=null;enchSel=null;return}
+ if(a==='sock'){sockSel=sockSel===k?null:k;enchSel=null;return}
+ if(a==='ench'){enchSel=enchSel===k?null:k;sockSel=null;return}
+ if(a==='enr'){const[sl,i]=k.split(':'),it=S.eq[sl],j=+i;if(!it||it.eo||!it.af[j]||(it.ek!=null&&it.ek!==j)){G.sfx('deny');return}const c=enchCost(it);if(G.count('essence')<c.ess||p.gold<c.gold){G.sfx('deny');return}
+  const o=enchRoll(it,j);if(!o.length){G.sfx('deny');return}G.take('essence',c.ess);p.gold-=c.gold;it.ek=j;it.rc=(it.rc|0)+1;it.eo={i:j,o};enchSel=sl;G.sfx('metal');G.save();return}
+ if(a==='enp'){const[sl,n]=k.split(':'),it=S.eq[sl];if(!it||!it.eo)return;const ch=+n,o=it.eo.o[ch-1];if(ch>0&&o){it.af[it.eo.i]=o.slice();G.toast(`${it.name}: ${AF[o[0]].l.toLowerCase()} перекован`);G.sfx('quest')}else G.sfx('pick');it.eo=null;
+  const before=G.maxHp();calc();const d=G.maxHp()-before;if(d>0)p.hp+=d;p.hp=Math.min(p.hp,G.maxHp());G.save();return}
  if(a==='gemin'){const[sl,i,key]=k.split(':'),it=S.eq[sl];if(!it||!parseGem(key)||G.count(key)<1||it.g[+i]){G.sfx('deny');return}G.take(key,1);it.g[+i]=key;sockSel=null;const before=G.maxHp();calc();const d=G.maxHp()-before;if(d>0)p.hp+=d;G.sfx('ring');G.save();return}
  if(a==='unsock'){const[sl,i]=k.split(':'),it=S.eq[sl];if(!it||!it.g[+i])return;G.give(it.g[+i],1,true);it.g[+i]=null;calc();p.hp=Math.min(p.hp,G.maxHp());G.sfx('pick');G.save();return}
  if(a==='punch'){const it=S.eq[k];if(!it||(it.so|0)>=MAXSO[k]){G.sfx('deny');return}const c=punchCost(it);if(G.count('essence')<c.ess||p.gold<c.gold){G.sfx('deny');return}G.take('essence',c.ess);p.gold-=c.gold;it.so=(it.so|0)+1;it.g.push(null);G.sfx('metal');G.toast(`${it.name}: новое гнездо`);G.save();return}
@@ -347,7 +369,7 @@ function css(){const s=document.createElement('style');s.textContent=`
 .hr-pts{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px;font-size:14px}
 .hr-tier{margin:14px 0 2px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}.hr-tier.lock{color:#8a7a6a}
 .hr-tal{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:10px;align-items:center;padding:10px 0 10px 12px;border-left:3px solid rgba(255,255,255,.1);margin:6px 0}
-.hr-set{color:#4fe0a0!important}.hr-sock-n{color:#a9c6d6!important}.hr-so{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.hr-gem{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.06);color:var(--ink);font-size:12.5px;min-height:34px;text-align:left;border:1px solid rgba(255,255,255,.08)}.hr-gem i,.hr-gems i,.hr-gemrow>i{font-style:normal;color:var(--gc,#7c8b94);font-size:14px;line-height:1;flex:none;text-shadow:0 0 6px var(--gc,transparent)}.hr-gem span,.hr-gems span{min-width:0}.hr-gem.empty.on{border-color:var(--gold)}.hr-gem em,.hr-gems em{display:block;font-style:normal;color:var(--mute);font-size:11.5px}.hr-gem.punch{color:var(--gold)}.hr-gem:disabled{opacity:.5}
+.hr-set{color:#4fe0a0!important}.hr-sock-n{color:#a9c6d6!important}.hr-so{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.hr-gem{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:9px;background:rgba(255,255,255,.06);color:var(--ink);font-size:12.5px;min-height:34px;text-align:left;border:1px solid rgba(255,255,255,.08)}.hr-gem i,.hr-gems i,.hr-gemrow>i{font-style:normal;color:var(--gc,#7c8b94);font-size:14px;line-height:1;flex:none;text-shadow:0 0 6px var(--gc,transparent)}.hr-gem span,.hr-gems span{min-width:0}.hr-gem.empty.on{border-color:var(--gold)}.hr-gem em,.hr-gems em{display:block;font-style:normal;color:var(--mute);font-size:11.5px}.hr-gem.punch{color:var(--gold)}.hr-gem.ench.on,.hr-gem.on{border-color:var(--gold)}.hr-gem.new{border-color:rgba(232,194,122,.45);background:rgba(232,194,122,.08)}.hr-ench{margin-top:4px}.hr-ench .hr-note{margin-top:6px}.hr-gem:disabled{opacity:.5}
 .hr-gems{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.hr-gems button{display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.09);color:var(--ink);font-size:12.5px;text-align:left}
 .hr-gemrow{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.hr-gemrow b{display:block;font-size:13.5px}.hr-gemrow small{color:var(--mute);font-size:12px}.hr-gemrow button{padding:7px 10px;border-radius:10px;background:var(--gold);color:#1d1508;font-weight:700;font-size:13px;min-height:38px;line-height:1.1}.hr-gemrow button small{display:block;color:#3a2a10;font-weight:600;font-size:11px}.hr-gemrow button:disabled{background:rgba(255,255,255,.08);color:var(--mute)}.hr-gemrow button:disabled small{color:var(--mute)}
 .hr-setb b{display:block;color:#4fe0a0;margin-bottom:3px}.hr-setb span{display:block;opacity:.55}.hr-setb span.on{opacity:1;color:var(--ink)}
@@ -358,6 +380,6 @@ function css(){const s=document.createElement('style');s.textContent=`
  document.head.appendChild(s)}
 
 // test hooks for the smoke test
-M.dbg={makeItem,gen,dropGem,SETS,GEM,gemKey,parseGem,get sockSel(){return sockSel},give(it){S.bag.push(it)},get S(){return S},calc,get loot(){return loot},champion:makeChampion,learn(id,n=1){S.t[id]=Math.min(TBY[id].max,tr(id)+n);calc()},get stats(){return st()},power};
+M.dbg={makeItem,gen,dropGem,enchCost,enchRoll,get enchSel(){return enchSel},SETS,GEM,gemKey,parseGem,get sockSel(){return sockSel},give(it){S.bag.push(it)},get S(){return S},calc,get loot(){return loot},champion:makeChampion,learn(id,n=1){S.t[id]=Math.min(TBY[id].max,tr(id)+n);calc()},get stats(){return st()},power};
 G.register(M);
 })();

@@ -348,12 +348,43 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  await p.evaluate(()=>{const v=__AE.mods.find(m=>m.id==='world').dbg.ev;__AE.tp(v.x+40,v.y+30);AE.P.gold=500;AE.P.pot=1;AE.openDialog&&0});
  const tr=await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world');let lab=null;W.interact((o,r,l,act)=>{if(o===W.dbg.ev){lab=l;act(o)}});return lab});await p.waitForTimeout(150);
  await p.click('text=Связка зелий');await p.waitForTimeout(150);
- const bought=await p.evaluate(()=>({pot:AE.P.pot,gold:AE.P.gold}));
- check(tr==='Торговать'&&bought.pot===5&&bought.gold<=440,`world: the caravan trader sells a potion bundle ${JSON.stringify({tr,...bought})}`);
+ const bought=await p.evaluate(()=>{const v=__AE.mods.find(m=>m.id==='world').dbg.ev;return{pot:AE.P.pot,gold:AE.P.gold,sold:!!(v&&v.sold&&v.sold.pot)}});
+ check(tr==='Торговать'&&bought.pot===5&&bought.sold,`world: the caravan trader sells a potion bundle (gold is not compared: starfall coins can be picked up meanwhile) ${JSON.stringify({tr,...bought})}`);
  await p.evaluate(()=>{AE.closeDialog();AE.save()});await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
  const sv=await p.evaluate(()=>__AE.mods.find(m=>m.id==='world').dbg.S);
  check(sv.pet===1&&sv.petAsked===1&&sv.ev.inv>=1&&sv.ev.thief>=1,`world: the companion and event counts survive a reload ${JSON.stringify(sv)}`);
  check(!errs.length,`world: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // enchanting and daily tasks: reroll one affix into a choice, lock to it; three daily tasks, rewards, the day chest, save
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=ashfield',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const id=await p.evaluate(()=>{const D=__AE.mods.find(m=>m.id==='hero').dbg;AE.P.gold=5000;AE.give('essence',100,true);const w=D.makeItem(2,10,'weapon');D.give(w);return w.id});
+ await p.evaluate(()=>AE.openSheet('hero'));await p.waitForTimeout(200);await p.click(`[data-a=equip][data-k="${id}"]`);await p.waitForTimeout(100);
+ await p.click('[data-a=ench][data-k=weapon]');await p.waitForTimeout(100);
+ const cost=await p.evaluate(()=>{const D=__AE.mods.find(m=>m.id==='hero').dbg;return D.enchCost(D.S.eq.weapon)});
+ await p.click('[data-a=enr][data-k="weapon:1"]');await p.waitForTimeout(100);
+ const e1=await p.evaluate(()=>{const w=__AE.mods.find(m=>m.id==='hero').dbg.S.eq.weapon;return{eo:w.eo&&w.eo.o.length,ek:w.ek,rc:w.rc,ess:AE.count('essence'),gold:AE.P.gold,btns:document.querySelectorAll('[data-a=enp]').length}});
+ const pickA=await p.evaluate(()=>__AE.mods.find(m=>m.id==='hero').dbg.S.eq.weapon.eo.o[0]);
+ await p.click('[data-a=enp][data-k="weapon:1"]');await p.waitForTimeout(100);
+ const e2=await p.evaluate(()=>{const w=__AE.mods.find(m=>m.id==='hero').dbg.S.eq.weapon;const b0=document.querySelector('[data-a=enr][data-k="weapon:0"]'),b1=document.querySelector('[data-a=enr][data-k="weapon:1"]');return{af1:w.af[1],eo:w.eo,lock0:!!(b0&&b0.disabled),open1:!!(b1&&!b1.disabled)}});
+ check(e1.eo===2&&e1.ek===1&&e1.rc===1&&e1.btns===3&&e1.ess===100-cost.ess&&e1.gold===5000-cost.gold&&JSON.stringify(e2.af1)===JSON.stringify(pickA)&&!e2.eo&&e2.lock0&&e2.open1,`enchant: a reroll costs essence and gold, offers two options and the old one, the pick applies and locks the item to that affix ${JSON.stringify({cost,e1,e2})}`);
+ await p.evaluate(()=>AE.closeSheet());
+ const dl=await p.evaluate(()=>{const Q=__AE.mods.find(m=>m.id==='quests'),D=Q.dbg,S=D.S,rw={gold:100,xp:10};
+  S.daily={d:D.dayKey(),b:0,t:[{k:'kill',n:2,c:0,done:0,cl:0,rw},{k:'event',n:1,c:0,done:0,cl:0,rw},{k:'perfect',n:1,c:0,done:0,cl:0,rw}]};
+  const P=AE.P;for(const e of AE.enemies.filter(e=>!e.dead&&!e.boss).slice(0,2)){e.x=P.x+40;e.y=P.y;AE.hitEnemy(e,1e9,0,0,false,'swing1')}
+  AE.emit('onWorldEvent','car');AE.emit('update',1);Q.perfect();return S.daily.t.map(q=>q.done)});
+ await p.evaluate(()=>AE.openSheet('quests'));await p.waitForTimeout(200);
+ const g0=await p.evaluate(()=>({g:AE.P.gold,ess:AE.count('essence'),n:document.querySelectorAll('[data-qa=dclaim]').length}));
+ for(let i=0;i<3;i++){await p.click('[data-qa=dclaim]');await p.waitForTimeout(80)}
+ await p.click('[data-qa=dbonus]');await p.waitForTimeout(100);
+ const g1=await p.evaluate(()=>({g:AE.P.gold,ess:AE.count('essence'),b:__AE.mods.find(m=>m.id==='quests').dbg.S.daily.b,txt:document.body.innerText.includes('Сундук дня')}));
+ check(dl.every(Boolean)&&g0.n===3&&g1.g>=g0.g+300&&g1.ess===g0.ess+8&&g1.b===1&&g1.txt,`daily: kills, a world event over the mod bus and a perfect dodge fill the tasks, the journal pays them and opens the day chest ${JSON.stringify({dl,g0,g1})}`);
+ await p.evaluate(()=>{AE.closeSheet();AE.save()});await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const sv=await p.evaluate(()=>{const H=__AE.mods.find(m=>m.id==='hero').dbg.S,D=__AE.mods.find(m=>m.id==='quests').dbg;const kept={ek:H.eq.weapon.ek,rc:H.eq.weapon.rc,b:D.S.daily.b,cl:D.S.daily.t.filter(q=>q.cl).length};
+  D.S.daily.d='2000-1-1';const nd=D.daily();return{...kept,roll:nd.d===D.dayKey()&&nd.t.length===3&&nd.b===0&&nd.t.every(q=>!q.done)}});
+ check(sv.ek===1&&sv.rc===1&&sv.b===1&&sv.cl===3&&sv.roll,`enchant & daily: the locked affix and claimed tasks survive a reload, a new day rolls three fresh tasks ${JSON.stringify(sv)}`);
+ check(!errs.length,`enchant & daily: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
