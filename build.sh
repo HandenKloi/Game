@@ -22,7 +22,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/assets/textures"
 
 # Core + mods are bundled into one file (mods register through globalThis.AE).
-MODS_ORDER="mods/economy.js mods/quests.js mods/life.js mods/fun.js mods/hero.js mods/story.js"
+MODS_ORDER="mods/economy.js mods/quests.js mods/life.js mods/fun.js mods/hero.js mods/story.js mods/world.js"
 cat game.js $(for m in $MODS_ORDER; do [ -f "$m" ] && echo "$m"; done) > "$OUT/.bundle.js"
 $ESB "$OUT/.bundle.js" --minify --target=safari15 --log-level=warning --outfile="$OUT/game.js"
 rm "$OUT/.bundle.js"

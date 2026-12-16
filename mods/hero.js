@@ -161,7 +161,7 @@ function makeChampion(e){if(e.boss||e.champ||e.summoned||e.elite)return;e.d=Obje
 function tagNew(){for(const e of G.enemies){if(e._hr)continue;e._hr=1;if(!e.boss&&!e.summoned&&!e.elite&&!e.funTrial&&rnd()<.07+G.cycle*.03)makeChampion(e)}}
 
 /* ---------- combat effects ---------- */
-const NOPROC={bleed:1,storm:1,thorns:1,gale:1,trap:1,burn:1,nova:1};
+const NOPROC={bleed:1,storm:1,thorns:1,gale:1,trap:1,burn:1,nova:1,pet:1,meteor:1};
 function lightning(from,dmg){let best=null,bd=230;for(const o of G.enemies){if(o===from||o.dead)continue;const d=Math.hypot(o.x-from.x,o.y-from.y);if(d<bd){bd=d;best=o}}
  if(!best)return;bolts.push({x1:from.x,y1:from.y,x2:best.x,y2:best.y,t:0});G.hitEnemy(best,dmg,60,Math.atan2(best.y-from.y,best.x-from.x),false,'storm');G.sfx('spark')}
 const bolts=[];

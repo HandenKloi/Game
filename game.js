@@ -1,6 +1,6 @@
 (()=>{'use strict';
 /* Aethernfall 4.0 — mobile 2.5D action RPG. One file, no dependencies. */
-const VERSION='5.2.0';
+const VERSION='5.3.0';
 const $=id=>document.getElementById(id);
 const cv=$('game');let ctx=cv.getContext('2d',{alpha:false});
 const mm=$('minimap'),mctx=mm.getContext('2d');
@@ -1442,7 +1442,7 @@ const G={
  capture(fn){capture=fn||null;if(capture){held.attack=false;resetJoy();keys.clear()}},get captured(){return!!capture},
  toast,addText,sfx,sample:(k,vol,rate)=>!!(settings.sfx&&A.c&&samp(k,vol,rate)),amb,play(fn){if(!settings.sfx||!A.c)return;if(A.c.state==='suspended')A.c.resume();try{fn(tone,noise)}catch{}},
  burst,part,glow,glowSpr,addLight,shake:shakeAdd,
- humanoid,shadowC,sprite,blit,
+ humanoid,drawWolf,shadowC,sprite,blit,
  gainXP,save:saveSoon,saveNow:save,updateObj,
  has(k,n=1){return(k==='gold'?P.gold:k==='pot'?P.pot:P.inv[k]||0)>=n},
  count(k){return k==='gold'?P.gold:k==='pot'?P.pot:P.inv[k]||0},
@@ -1460,6 +1460,6 @@ globalThis.AE=G;
 globalThis.__AE={get mods(){return MODS},musicSeam(){A.m.seamTest=1},// test servers can't seek (no Range), so the end-of-track check is forced
 get audio(){return{on:!!A.c,state:A.c&&A.c.state,loaded:A.loaded,want:A.want,music:A.m.cur,src:A.m.el.map(e=>e.src.replace(/^.*\//,'')+(e.paused?':paused':':'+e.currentTime.toFixed(1))),amb:Object.keys(A.ambs)}},checkUpdate,exportCode,decodeCode,a2hsNeeded,a2hs(t){a2hsT=t},P,get zone(){return zoneId},get enemies(){return enemies},get nodes(){return nodes},qs,settings,pf,go(id){zoneId=id;enterZone()},tp(x,y){P.x=x;P.y=y;cam.x=x;cam.y=y},advance,travel,render,update,setStep(s){qs[zoneId]={s,c:0};if(qcur().k==='boss')spawnBoss();updateObj()},get boss(){return boss},
  get gate(){return gate},get dg(){return DG},enterDungeon,exitDungeon,dgDescend,dgLeave,dgUse,collide};
-try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4019').catch(()=>{})}catch{}
+try{if('serviceWorker'in navigator&&location.protocol.startsWith('http')&&window.top===window.self)navigator.serviceWorker.register('./sw.js?v=4020').catch(()=>{})}catch{}
 boot();
 })();

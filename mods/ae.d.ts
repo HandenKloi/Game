@@ -203,6 +203,8 @@ declare namespace AE {
     setRune(k: 's1' | 's2' | 's3', i: number): boolean;
     /** Sets an enemy alight for 3 s: half of dps every 0.5 s. */
     ignite(e: any, dps: number): void;
+    /** Draws a wolf with the core art; see API.md for the fields. */
+    drawWolf(o: any): void;
 
     // collision and placement
     addCollider(x: number, y: number, r: number): Point;

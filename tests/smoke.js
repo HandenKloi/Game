@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
 const args=process.argv.slice(2);
 const base=args.find(a=>a.startsWith('http'))||'http://localhost:8780/';
 const shots=args.includes('--shots')?args[args.indexOf('--shots')+1]:null;
-const EXPECT={items:27,tabs:7,mods:['economy','quests','life','fun','hero','story']};
+const EXPECT={items:27,tabs:7,mods:['economy','quests','life','fun','hero','story','world']};
 const ZONES=['mistwood','stonevale','ashfield','frostpass','heart'];
 let fails=0;const check=(ok,msg)=>{console.log((ok?'PASS ':'FAIL ')+msg);if(!ok)fails++};
 
@@ -72,7 +72,7 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
   check(await p.isVisible('#impText'),`${tag}: bad code rejected, panel stays open`);
   await p.fill('#impText',code);await Promise.all([p.waitForEvent('load'),p.click('[data-x="imp"]')]);await boot();
   const imp=await p.evaluate(()=>({gold:__AE.P.gold,prev:JSON.parse(localStorage.getItem('aethernfall_save_v40_prev')||'{}').p?.gold,mods:Object.keys(JSON.parse(localStorage.getItem('aethernfall_save_v40')).mods||{})}));
-  check(imp.gold===321&&imp.prev===777&&imp.mods.length===6,`${tag}: import restores progress, old one kept as backup ${JSON.stringify(imp)}`);
+  check(imp.gold===321&&imp.prev===777&&imp.mods.length===EXPECT.mods.length,`${tag}: import restores progress, old one kept as backup ${JSON.stringify(imp)}`);
   // leave the game first: its pagehide handler saves, which would overwrite the corruption
   await p.goto(new URL('manifest.json',base).href);
   const backupGold=await p.evaluate(()=>{localStorage.setItem('aethernfall_save_v40','{');return JSON.parse(localStorage.getItem('aethernfall_save_v40_prev')).p.gold});
@@ -329,6 +329,31 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  const sv=await p.evaluate(()=>{const S=__AE.mods.find(m=>m.id==='hero').dbg.S;return{set:S.eq.boots&&S.eq.boots.set,g:S.eq.weapon&&S.eq.weapon.g,r2:AE.count('gem_ruby_2')}});
  check(sv.set==='ash'&&sv.g&&sv.g[0]==='gem_ruby_1'&&sv.r2===1,`gems & sets: sockets, stones and set pieces survive a reload ${JSON.stringify(sv)}`);
  check(!errs.length,`gems & sets: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
+ await c.close()}
+{ // world mod: the wolf companion and the four world events
+ const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));
+ await p.goto(new URL('manifest.json',base).href);await p.evaluate(()=>localStorage.clear());
+ await p.goto(new URL('?zone=stonevale',base).href);await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const early=await p.evaluate(()=>{const c=AE.Z.camp;__AE.tp(c.x+60,c.y+60);for(let i=0;i<240;i++)__AE.update(1/60);return document.body.innerText.includes('Волчонок')});
+ const ch=await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world'),c=W.npcChoices('stonevale');if(c[0])c[0].act();return c.map(x=>x.label)});await p.waitForTimeout(200);
+ const offer=ch[0]==='Чей это волчонок?'&&await p.evaluate(()=>document.body.innerText.includes('Волчонок'));await p.click('text=Взять с собой');await p.waitForTimeout(150);
+ const pf=await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world').dbg,E=AE.enemies.filter(e=>!e.dead&&!e.boss)[0];__AE.tp(E.x-80,E.y);E.st='chase';E.hp=E.max=9e6;E.dmg=0;for(let i=0;i<240;i++)__AE.update(1/60);return{pet:W.S.pet,hit:E.hp<E.max}});
+ check(!early&&offer&&pf.pet===1&&pf.hit,`world: the camp NPC asks about the wolf pup (never a popup), it follows and bites enemies next to the heroine ${JSON.stringify({early,offer,...pf})}`);
+ const ev=await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world').dbg,c=AE.Z.camp,o={};__AE.tp(c.x+900>AE.WW-200?c.x-900:c.x+900,c.y);
+  W.start('inv');const v=W.ev;__AE.tp(v.x+80,v.y);for(let s=0;s<6;s++){for(let i=0;i<10;i++)__AE.update(1/60);for(const e of AE.enemies)if(e.wev===v.id&&!e.dead)AE.hitEnemy(e,1e9,0,0,false,'swing1');for(let i=0;i<10;i++)__AE.update(1/60)}o.inv=!W.ev&&v.wave===3;
+  W.start('thief');const t=W.ev.e;__AE.tp(t.x-120,t.y);for(let i=0;i<60;i++)__AE.update(1/60);o.fled=Math.hypot(t.x-AE.P.x,t.y-AE.P.y)>150;AE.hitEnemy(t,1e9,0,0,false,'swing1');__AE.update(1/60);o.thief=!W.ev;
+  W.start('star');for(let i=0;i<120;i++)__AE.update(1/60);o.star=W.ev&&W.ev.k==='star';W.ev.until=0;W.ev.met=[];__AE.update(1/60);o.starEnd=!W.ev;
+  W.start('car');o.car=W.ev&&W.ev.k==='car';return o});
+ check(ev.inv&&ev.fled&&ev.thief&&ev.star&&ev.starEnd&&ev.car,`world: an invasion runs three waves and closes, the thief runs and can be caught, a starfall ends, a caravan stops ${JSON.stringify(ev)}`);
+ await p.evaluate(()=>{const v=__AE.mods.find(m=>m.id==='world').dbg.ev;__AE.tp(v.x+40,v.y+30);AE.P.gold=500;AE.P.pot=1;AE.openDialog&&0});
+ const tr=await p.evaluate(()=>{const W=__AE.mods.find(m=>m.id==='world');let lab=null;W.interact((o,r,l,act)=>{if(o===W.dbg.ev){lab=l;act(o)}});return lab});await p.waitForTimeout(150);
+ await p.click('text=Связка зелий');await p.waitForTimeout(150);
+ const bought=await p.evaluate(()=>({pot:AE.P.pot,gold:AE.P.gold}));
+ check(tr==='Торговать'&&bought.pot===5&&bought.gold<=440,`world: the caravan trader sells a potion bundle ${JSON.stringify({tr,...bought})}`);
+ await p.evaluate(()=>{AE.closeDialog();AE.save()});await p.reload();await p.waitForFunction(()=>globalThis.AE&&AE.booted,null,{timeout:15000});
+ const sv=await p.evaluate(()=>__AE.mods.find(m=>m.id==='world').dbg.S);
+ check(sv.pet===1&&sv.petAsked===1&&sv.ev.inv>=1&&sv.ev.thief>=1,`world: the companion and event counts survive a reload ${JSON.stringify(sv)}`);
+ check(!errs.length,`world: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // story mod: shards from bosses, visions, conversations, echoes, codex, save
  const c=await b.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true});const p=await c.newPage();const errs=[];p.on('pageerror',x=>errs.push(x.message));

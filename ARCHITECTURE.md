@@ -328,3 +328,15 @@ All in `mods/hero.js`.
 - **Sets.** Three `SETS` of four fixed-name pieces. `gen(r,lv)` turns 12% of epics into set pieces in zone i ≥2 or below ground. `calc()` fills `s.sets` (counts), adds the two-piece bonuses and sets `s.set4` flags.
   - Four-piece effects: «следопыт» via `dodge` → `trackT` and `dmgVs`; «пепел» via `hit` → `G.ignite` (exported by the core in 5.2); «стража» via `hurt` → a nova with `slowE`.
   - `dress()` uses the set look.
+
+## World events and the companion: the world mod (5.3.0)
+`mods/world.js` (id `world`; `dungeon:['update','draw','interact']`).
+- **Companion.** A wolf `pet`, drawn by the core's `drawWolf` (exported in 5.3). `S.pet` is 0 (not met), 1 (follows) or 2 (waits by the fire). From level 4 it sits by the camp fire. It is offered through the camp NPC's `npcChoices` («Чей это волчонок?») or by walking up to it, never as a popup. A one-time toast hints at it.
+  - It targets the nearest engaged enemy within 300 of the player and bites every 0.9 s for `pDmg×(0.32+0.03·lvl)`, src `pet` (no procs). It howls every 14 s, stunning ordinary enemies for 1 s.
+  - Its level is `1+⌊√(kills/5)⌋`, capped at 10. It teleports when more than 650 away or inside a dungeon wall.
+- **Events.** One at a time, overworld only, 150–270 s apart. They start only 450 or more from camp, with no boss fighting.
+  - `inv`: three waves from `zonePool` (the zone's non-boss types at `zone()`), tagged `e.wev`.
+  - `star`: meteors with a ground telegraph of 1.15 s; they hurt the player and enemies and drop loot.
+  - `car`: a trader with one-time offers via `G.dialog` (keep:true).
+  - `thief`: a `raider` copy with `aggro:0`. Its idle walk target is steered away from the player every frame. It fades with `e.dead=.001` (no rewards) when time runs out.
+  - Rewards go through `G.drop`, gems are found by `gem_*` keys in `G.ITEM`, plus `gainXP`. The overlay draws a banner at the top left.
