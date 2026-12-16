@@ -289,3 +289,9 @@ Measured (headless, software raster, so pessimistic): worst ground chunk 2.8 ms 
 - **Save:** `{sh, ch, t, k, e, seenAt}`; all counters are coerced to integers on load.
 - **Cost:** ~0.02 ms of update per frame in the perf overlay.
 
+## Gear on the heroine (4.8.0)
+- **Data, not sprites.** `LOOK.player` gains four optional fields that `humanoid` reads: `boots {c,t}`, `armor {c,t,pl,core}` (`armorPiece`: breastplate, pauldrons when `pl`, a pulsing gem when `core`), `helm {k,c,t}` (`helmPiece`: 1 cap, 2 helm with nasal, 3 crested, 4 crown over the hood; it replaces the hood for 1–3) and `blade {c,len,guard,wide,rune,glow}` for the sword. Any look can use them, enemies included.
+- **The hero mod dresses her.** `calc()` ends with `dress()`. Material comes from rarity (`MAT`: leather, green-trimmed leather, steel, dark steel); the four legendaries have fixed looks; a blade at +3 or more glows in its rarity colour.
+- **Combat feedback.** The swing arc takes the blade glow colour. A dash records an afterimage every 35 ms (`ghosts`, alive 0.24 s, only with outlines on) and draws them behind her at fading alpha.
+- **Portrait.** `ctx` is a `let`: `portrait(canvas)` swaps it for the canvas's context, draws `humanoid` at a fixed scale, and swaps back in `finally`. The hero tab draws it on the next animation frame after rendering.
+

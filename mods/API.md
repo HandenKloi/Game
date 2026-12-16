@@ -124,6 +124,9 @@ Below ground the overworld is kept in a snapshot and your mod's objects aren't t
     - For extra CSS, inject one `<style>` in `init`. Prefix every class with your mod id, e.g. `.ec-...`.
   - `G.capture(fn|null)` is minigame input mode. While set, the player can't move, and every tap on the screen, action button or key arrives as `fn(kind)`: `'tap'` (screen), `'attack'`, `'dodge'`, `'s1'`, `'s2'`, `'s3'`, `'pot'`, `'use'` or `'cancel'` (Esc). Always release it with `G.capture(null)`, also on `die()` and on `zone()`.
 
+### The heroine's look
+`G.LOOK.player` is the heroine's look and `G.portrait(canvas)` draws her into any canvas. Optional gear fields (the hero mod sets them from equipped items): `helm {k:1..4, c, t}`, `armor {c, t, pl, core}`, `boots {c, t}`, `blade {c, len, guard, wide, rune, glow}`. Colours are `#rrggbb`. Setting a field to `null` takes the piece off.
+
 ## Camp layout and reserved spots
 
 Let `s = Math.sign(Z.npc.x - Z.camp.x)` (the side the main NPC stands on) and `C = Z.camp`. The core occupies:

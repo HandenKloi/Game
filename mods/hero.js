@@ -82,7 +82,16 @@ function calc(){const s={dmg:0,dmgP:0,crit:0,critMul:0,hp:0,hpP:0,armor:0,speed:
  s.dmgP+=tr('edge')*.04;s.crit+=tr('calc')*.02;s.critMul+=tr('crush')*.15;s.hpP+=tr('tough')*.06;s.armor+=tr('skin')*.02;s.regen+=tr('breath')*.5;
  s.thorns+=tr('thorn')*.15;s.leech+=tr('leech')*.02;s.taken+=tr('guard')*.05;s.cd+=tr('hands')*.04;s.stRegen+=tr('stam')*.08;s.speed+=tr('step')*.03;
  s.gold+=tr('luck')*.1;s.xp+=tr('luck')*.05;
- s.cd=Math.min(.45,s.cd);s.leech=Math.min(.12,s.leech);s.taken=Math.min(.4,s.taken);ST=s}
+ s.cd=Math.min(.45,s.cd);s.leech=Math.min(.12,s.leech);s.taken=Math.min(.4,s.taken);ST=s;dress()}
+/* gear shows on the heroine: material by rarity, unique looks for legendaries, a glowing blade from +3 */
+const MAT=[{c:'#7a5638',t:'#a8835a'},{c:'#6e6a4e',t:'#7fd36a'},{c:'#9aa6b4',t:'#69a8ff'},{c:'#4e4864',t:'#c07cff'}];
+function dress(){const L=G.LOOK&&G.LOOK.player;if(!L)return;const E=S.eq,m=it=>MAT[Math.min(3,it.r)];
+ const h=E.helm;L.helm=!h?null:h.leg==='crown'?{k:4,c:'#e8c060',t:'#8fe8ff'}:{k:h.r>=3?3:h.r>=2?2:1,...m(h)};
+ const c=E.chest;L.armor=!c?null:c.leg==='phoenix'?{c:'#a8452a',t:'#ffd36a',core:'#ffb040',pl:1}:{...m(c),pl:c.r>=2?1:0,core:c.r>=3?RAR[c.r].c:null};
+ const b=E.boots;L.boots=!b?null:b.leg==='gale'?{c:'#cfe6f4',t:'#8fe8ff'}:m(b);
+ const w=E.weapon;if(!w)L.blade=null;else{const B=w.leg==='dawn'?{c:'#fff1c8',glow:'#ffd36a',len:41,guard:'#e8c060',wide:1,rune:'#ffb040'}:
+  [{},{c:'#e4efe0'},{c:'#d8e8ff',rune:'#69a8ff',len:37},{c:'#e6dcff',glow:'#c07cff',rune:'#c07cff',len:39,guard:'#8a6ad8'}][Math.min(3,w.r)];
+  if(w.up>=3&&!B.glow)B.glow=RAR[w.r].c;L.blade=B}}
 const st=()=>ST||(calc(),ST);
 
 /* ---------- item generation ---------- */
@@ -231,7 +240,9 @@ function itemRow(it,where){const r=RAR[it.r],cur=S.eq[it.sl],dp=where==='bag'?po
  return`<div class="hr-it" style="--rc:${r.c}">${icon(it.sl,it.r)}<div class="hr-tx"><b style="color:${r.c}">${esc(it.name)}${it.up?` +${it.up}`:''}</b><small>${r.n} · ${SLOTS[it.sl].toLowerCase()} · ур. ${it.lv} ${delta}</small><small class="hr-st">${statLines(it).join(' · ')}</small>${it.leg?`<small class="hr-leg">★ ${esc(LEG[it.leg].d)}</small>`:''}</div><div class="hr-bt">${btns}</div></div>`}
 function heroHTML(){S.seen=1;const pts=free();
  let h=`<div class="hr-seg">${[['gear','Снаряжение'],['tal',`Таланты${pts>0?` <i class="hr-pip">${pts}</i>`:''}`],['stats','Характеристики']].map(([k,l])=>`<button data-a="cat" data-k="${k}" class="${cat===k?'on':''}">${l}</button>`).join('')}</div>`;
- if(cat==='gear'){
+ if(cat==='gear'){const P=G.P;
+  h+=`<div class="hr-doll"><canvas id="hr-doll" width="150" height="180"></canvas><div><b>Ари · ур. ${P.level}</b><small>Урон ${G.pDmg()} · здоровье ${G.maxHp()}</small><small>Броня ${Math.round(G.armorRed()*100)}% · сила снаряжения ${Object.values(S.eq).reduce((a,it)=>a+(it?power(it):0),0)|0}</small></div></div>`;
+  if(G.portrait)requestAnimationFrame(()=>{const c=document.getElementById('hr-doll');if(c)G.portrait(c)});
   for(const sl in SLOTS){const it=S.eq[sl];h+=it?itemRow(it,'eq'):`<div class="hr-it hr-empty">${icon(sl,0)}<div class="hr-tx"><b>${SLOTS[sl]}</b><small>Пусто. Вещи падают с врагов, чемпионов и боссов</small></div></div>`}
   h+=`<div class="hr-h">Сумка снаряжения · ${S.bag.length}/${BAG}<span>Эссенция: <b>${G.count('essence')}</b></span></div>`;
   if(!S.bag.length)h+=`<div class="hr-note">Пусто. Чем реже вещь, тем ярче столб света над ней: зелёные, синие, фиолетовые и оранжевые легендарные. ▲ — вещь сильнее надетой.</div>`;
@@ -261,6 +272,7 @@ function heroClick(b){const a=b.dataset.a,k=b.dataset.k,p=P();
  G.save()}
 
 function css(){const s=document.createElement('style');s.textContent=`
+.hr-doll{display:flex;align-items:center;gap:12px;padding:4px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.hr-doll canvas{width:75px;height:90px;flex:none;background:radial-gradient(ellipse at 50% 70%,rgba(255,255,255,.08),transparent 70%);border-radius:12px}.hr-doll b{display:block;font-size:15px}.hr-doll small{display:block;color:var(--mute);font-size:12.5px;margin-top:3px}
 .hr-seg{display:flex;gap:6px;margin:12px 0 4px;flex-wrap:wrap}.hr-seg button{flex:1;padding:9px 8px;border-radius:10px;background:rgba(255,255,255,.06);color:var(--mute);font-size:13.5px;min-height:40px}.hr-seg button.on{background:rgba(255,255,255,.14);color:var(--ink)}
 .hr-br button.on{box-shadow:inset 0 -2px 0 var(--bc)}.hr-br small{opacity:.7;margin-left:3px}
 .hr-pip{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#1d1508;font-style:normal;font-weight:700;font-size:12px;line-height:18px}

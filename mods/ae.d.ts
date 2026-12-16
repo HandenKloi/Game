@@ -196,6 +196,8 @@ declare namespace AE {
     readonly dgs: Record<string, { best: number; clears: number }>;
     /** True for a wall or a locked door below ground; always false on the surface. */
     solidAt(x: number, y: number): boolean;
+    /** Draws the heroine as she looks now (gear included) into a canvas: the hero tab portrait. */
+    portrait(canvas: HTMLCanvasElement): void;
 
     // collision and placement
     addCollider(x: number, y: number, r: number): Point;

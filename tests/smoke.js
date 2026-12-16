@@ -226,6 +226,12 @@ for(const [w,h,tag] of [[393,852,'portrait'],[852,393,'landscape']]){
  await p.waitForTimeout(3500);
  const saved=await p.evaluate(()=>{AE.saveNow();const h=JSON.parse(localStorage.getItem('aethernfall_try_stonevale')).mods.hero;return{w:h.eq.weapon&&h.eq.weapon.up,chest:h.eq.chest&&h.eq.chest.leg}});
  check(saved.w===1&&saved.chest==='phoenix',`hero: gear and upgrades are saved ${JSON.stringify(saved)}`);
+ const lk=await p.evaluate(H=>{const d=eval(H),S=d.S,L=AE.LOOK.player;for(const lg of ['dawn','crown','phoenix','gale']){const it=d.makeItem(4,10,null,lg);S.eq[it.sl]=it}d.calc();
+  const o={helm:L.helm&&L.helm.k,core:!!(L.armor&&L.armor.core),blade:!!(L.blade&&L.blade.glow),boots:!!L.boots};AE.openSheet('hero');return o},H);
+ await p.waitForTimeout(150);await p.click('[data-a=cat][data-k=gear]');await p.waitForTimeout(250);
+ const px=await p.evaluate(H=>{const c=document.getElementById('hr-doll');let n=0;if(c){const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++}
+  const S=eval(H).S;for(const sl of ['weapon','helm','chest','boots'])S.eq[sl]=null;eval(H).calc();const L=AE.LOOK.player;AE.closeSheet();return{n,bare:!L.helm&&!L.armor&&!L.boots&&!L.blade}},H);
+ check(lk.helm===4&&lk.core&&lk.blade&&lk.boots&&px.n>800&&px.bare,`hero: worn gear shows on the heroine and in the tab portrait, and comes off ${JSON.stringify({...lk,...px})}`);
  check(!errs.length,`hero: no page errors${errs.length?' — '+errs.slice(0,5).join(' | '):''}`);
  await c.close()}
 { // dungeons: gate, floors, walls, arena, chests, guardian, exit, death below, save
